@@ -15,11 +15,25 @@ Le reste (Flask, yt-dlp, FFmpeg) est installé automatiquement.
 ## Première utilisation (une seule fois)
 
 1. Sur la page du dépôt, cliquez sur le bouton vert **Code**, puis **Download ZIP**.
-2. Dans Téléchargements, faites un clic droit sur le ZIP, puis **Extraire tout**.
-3. Ouvrez le dossier extrait (`yt-main` ou `yt`). Il doit contenir `Installer.bat`, `Lancer.bat`, `app.py` et `index.html`.
-4. Double-cliquez sur **Installer.bat** et attendez la fin.
-5. Si Windows demande l’accès pour l’installation de FFmpeg, acceptez.
-6. Fermez la fenêtre. Elle vous demande de relancer `Lancer.bat` si FFmpeg vient d’être installé.
+2. Dans Téléchargements, faites un clic droit sur le ZIP, puis **Propriétés**. Cochez **Débloquer** en bas de la fenêtre, puis **OK**. Cette étape évite les avertissements de Windows sur les fichiers téléchargés.
+3. Faites un clic droit sur le ZIP, puis **Extraire tout**.
+4. Ouvrez le dossier extrait (`yt-main` ou `yt`). Il doit contenir `Installer.bat`, `Lancer.bat`, `app.py`, `index.html` et les icônes.
+5. Double-cliquez sur **Installer.bat** et attendez la fin. Il crée une icône **Téléchargeur** sur le Bureau.
+6. Si Windows demande l’accès pour l’installation de FFmpeg, acceptez.
+7. Fermez la fenêtre. Elle vous demande de relancer `Lancer.bat` si FFmpeg vient d’être installé.
+
+### Avertissement « Windows a protégé votre PC » ou « pas de signature numérique »
+
+Les scripts `.bat` ne sont pas signés numériquement, car cela demande un certificat payant. Windows affiche donc souvent un avertissement. Ce n’est pas un virus détecté. Pour l’ouvrir :
+
+1. Cliquez sur **Informations complémentaires**.
+2. Cliquez sur **Exécuter quand même**.
+
+Si l’avertissement revient à chaque fois, refaites l’étape **Débloquer** de la première utilisation.
+
+### Icône du Bureau
+
+Si l’icône n’apparaît pas, faites un clic droit sur **Lancer.bat**, puis **Envoyer vers**, puis **Bureau (créer un raccourci)**. Renommez ensuite le raccourci en « Téléchargeur ».
 
 ## Utilisation courante
 
@@ -58,6 +72,7 @@ Retéléchargez le ZIP et remplacez les fichiers, puis relancez **Installer.bat*
 | `Lancer.bat` | Démarre l’appli et ouvre la page |
 | `app.py` | Serveur local : dossiers, création de dossier, téléchargement |
 | `index.html` | Page web (tout est intégré, aucune ressource externe) |
+| `icone.ico`, `icone.svg`, `icone-*.png` | Icône du Bureau, de l’onglet et de l’écran d’accueil |
 
 ## Crédits
 

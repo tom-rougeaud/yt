@@ -44,8 +44,19 @@ def manifeste():
         "display": "standalone",
         "background_color": "#1d1f3b",
         "theme_color": "#1d1f3b",
-        "icons": [],
+        "icons": [
+            {"src": "/icone-192.png", "sizes": "192x192", "type": "image/png"},
+            {"src": "/icone-512.png", "sizes": "512x512", "type": "image/png"},
+        ],
     })
+
+
+@app.route("/icone.svg")
+@app.route("/icone-192.png")
+@app.route("/icone-512.png")
+def icone():
+    # Fichiers d’icône de l’appli (onglet du navigateur, écran d’accueil)
+    return send_from_directory(DOSSIER_APP, request.path.lstrip("/"))
 
 
 @app.route("/sw.js")

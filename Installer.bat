@@ -31,5 +31,9 @@ if errorlevel 1 (
 )
 
 echo.
-echo Installation terminee. Double-cliquez ensuite sur Lancer.bat.
+echo [3/3] Creation de l'icone sur le Bureau...
+powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Telechargeur.lnk'); $s.TargetPath='%~dp0Lancer.bat'; $s.WorkingDirectory='%~dp0'; $s.IconLocation='%~dp0icone.ico'; $s.Description='Telechargeur audio et video'; $s.Save()"
+
+echo.
+echo Installation terminee. Une icone "Telechargeur" est sur le Bureau.
 pause
