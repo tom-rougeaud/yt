@@ -12,6 +12,7 @@
 # =============================================================================
 
 import os
+import shutil
 import string
 
 from flask import Flask, Response, jsonify, request, send_from_directory
@@ -144,6 +145,9 @@ def telecharger():
         return jsonify(ok=False, message="Mode inconnu."), 400
     if not dossier or not os.path.isabs(dossier):
         return jsonify(ok=False, message="Choisissez un dossier de destination."), 400
+    # FFmpeg est requis (conversion MP3 et fusion audio/vidéo)
+    if not shutil.which("ffmpeg"):
+        return jsonify(ok=False, message="FFmpeg est introuvable. Double-cliquez sur Installer.bat, puis relancez Lancer.bat."), 400
     try:
         os.makedirs(dossier, exist_ok=True)
     except OSError as erreur:

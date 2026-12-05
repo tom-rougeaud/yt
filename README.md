@@ -1,56 +1,63 @@
 # Téléchargeur audio et vidéo
 
-Petite appli locale pour télécharger l’audio (MP3) ou la vidéo (MP4) d’un lien, grâce à [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+Petite appli pour télécharger l’audio (MP3) ou la vidéo (MP4) d’un lien, dans le dossier de votre choix.
+Elle tourne **sur votre ordinateur uniquement** : rien n’est envoyé ailleurs.
 
-Elle tourne **uniquement sur votre ordinateur** : le serveur écoute sur `127.0.0.1` et rien n’est envoyé ailleurs.
+GitHub ne peut pas faire tourner l’appli. Il sert seulement à stocker les fichiers. Il faut donc les copier sur votre PC une fois.
 
-## Ce que fait l’appli
+## Ce qu’il vous faut (Windows)
 
-- Choix du format : **Audio** (MP3) ou **Vidéo** (MP4).
-- Choix du dossier de destination en naviguant dans vos dossiers, avec création d’un nouveau dossier si besoin.
-- Installation possible sur l’écran d’accueil (Chrome, Edge, Android). Sur iPhone : Partager, puis « Sur l’écran d’accueil ».
+- **Python** : installé depuis python.org, avec la case « Add Python to PATH » cochée.
+- **Une connexion internet**.
 
-## Prérequis
+Le reste (Flask, yt-dlp, FFmpeg) est installé automatiquement.
 
-- Python 3.9 ou plus, avec l’option « Add Python to PATH » cochée à l’installation.
-- **FFmpeg** pour la conversion audio et la fusion audio/vidéo (conseillé).
+## Première utilisation (une seule fois)
 
-## Installation (Windows)
+1. Sur la page du dépôt, cliquez sur le bouton vert **Code**, puis **Download ZIP**.
+2. Dans Téléchargements, faites un clic droit sur le ZIP, puis **Extraire tout**.
+3. Ouvrez le dossier extrait (`yt-main` ou `yt`). Il doit contenir `Installer.bat`, `Lancer.bat`, `app.py` et `index.html`.
+4. Double-cliquez sur **Installer.bat** et attendez la fin.
+5. Si Windows demande l’accès pour l’installation de FFmpeg, acceptez.
+6. Fermez la fenêtre. Elle vous demande de relancer `Lancer.bat` si FFmpeg vient d’être installé.
 
-Dans l’invite de commandes (`cmd`), placé dans le dossier de l’appli :
+## Utilisation courante
 
-```
-pip install flask yt-dlp
-```
+1. Double-cliquez sur **Lancer.bat**.
+2. Le navigateur s’ouvre sur la page de l’appli.
+3. Collez le lien, choisissez **Audio** ou **Vidéo**.
+4. Cliquez sur **Parcourir**, choisissez un dossier existant ou créez-en un, puis **Choisir ce dossier**.
+5. Cliquez sur **Télécharger**.
 
-## Lancement
+**Ne fermez pas** la fenêtre noire pendant l’utilisation. Pour arrêter l’appli, revenez dans cette fenêtre et appuyez sur **Ctrl + C**, puis **O**.
 
-```
-python app.py
-```
+## Mise à jour
 
-Puis ouvrez `http://127.0.0.1:5000` dans votre navigateur.
+Retéléchargez le ZIP et remplacez les fichiers, puis relancez **Installer.bat** si la liste des outils a changé.
 
-Pour arrêter le serveur, revenez dans l’invite de commandes et appuyez sur **Ctrl + C**.
+## Problèmes fréquents
 
-## Utilisation
+| Message ou symptôme | Solution |
+|---|---|
+| « ce site est inaccessible » / connexion refusée | La fenêtre de **Lancer.bat** est fermée. Relancez-le. |
+| « Impossible de lire les dossiers » | Même cause : relancez **Lancer.bat**. |
+| « FFmpeg est introuvable » | Double-cliquez sur **Installer.bat**, puis fermez et relancez **Lancer.bat**. |
+| « python » ou « pip » non reconnu | Installez Python depuis python.org, avec « Add Python to PATH ». |
+| Le lien ne marche pas | Le site a peut-être changé. Mettez yt-dlp à jour : ouvrez `cmd` dans le dossier et tapez `python -m pip install -U yt-dlp`. |
 
-1. Collez le lien de la vidéo.
-2. Choisissez **Audio** ou **Vidéo**.
-3. Cliquez sur **Parcourir**, naviguez jusqu’au dossier voulu (ou créez-le), puis **Choisir ce dossier**.
-4. Cliquez sur **Télécharger**.
+## Remarques
+
+- Respectez le droit d’auteur et les conditions d’utilisation des sites. Le téléchargement de contenus protégés peut être interdit.
+- L’appli n’écoute que sur votre PC (`127.0.0.1`).
 
 ## Fichiers
 
 | Fichier | Rôle |
 |---|---|
-| `app.py` | Serveur local : liste des dossiers, création de dossier, téléchargement |
+| `Installer.bat` | Installe Flask, yt-dlp et FFmpeg (une seule fois) |
+| `Lancer.bat` | Démarre l’appli et ouvre la page |
+| `app.py` | Serveur local : dossiers, création de dossier, téléchargement |
 | `index.html` | Page web (tout est intégré, aucune ressource externe) |
-
-## Remarques
-
-- Respectez le droit d’auteur et les conditions d’utilisation des sites. Le téléchargement de contenus protégés peut être interdit.
-- yt-dlp évolue souvent : mettez-le à jour avec `yt-dlp -U` (ou `pip install -U yt-dlp`) si un site ne fonctionne plus.
 
 ## Crédits
 

@@ -1,0 +1,35 @@
+@echo off
+REM ============================================================
+REM Installation (une seule fois) du téléchargeur audio et vidéo
+REM Rédigé avec l'aide de l'IA Claude Haiku 5.5 (Anthropic)
+REM ============================================================
+cd /d "%~dp0"
+
+REM Choisit la commande Python disponible (python ou py)
+where python >nul 2>nul && (set PY=python) || (set PY=py)
+
+echo [1/2] Installation de Flask et yt-dlp...
+%PY% -m pip install flask yt-dlp
+if errorlevel 1 (
+    echo.
+    echo ERREUR : Python semble absent. Installez-le depuis python.org
+    echo et cochez "Add Python to PATH", puis relancez ce fichier.
+    pause
+    exit /b 1
+)
+
+echo.
+echo [2/2] Verification de FFmpeg...
+where ffmpeg >nul 2>nul
+if errorlevel 1 (
+    echo FFmpeg absent, installation avec winget...
+    winget install --id Gyan.FFmpeg -e
+    echo.
+    echo Fermez cette fenetre, puis relancez Lancer.bat.
+) else (
+    echo FFmpeg est deja installe.
+)
+
+echo.
+echo Installation terminee. Double-cliquez ensuite sur Lancer.bat.
+pause
