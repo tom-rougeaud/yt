@@ -1,0 +1,42 @@
+# Compile l’appli en un fichier Telechargeur.exe portable (sans Python à installer).
+# Rédigé avec l’aide de l’IA Claude Haiku 5.5 (Anthropic).
+name: Compiler l’exe
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer les dépendances
+        run: python -m pip install flask yt-dlp pyinstaller
+
+      # FFmpeg LGPL (build BtbN), inclus dans l’exe. Voir la section « Licences » du README.
+      - name: Télécharger FFmpeg
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip" -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-tmp
+          Copy-Item (Get-ChildItem -Recurse -Filter ffmpeg.exe ffmpeg-tmp | Select-Object -First 1).FullName -Destination ffmpeg.exe
+
+      - name: Compiler l’exe
+        run: >
+          pyinstaller --onefile --noconsole --name Telechargeur --icon icone.ico
+          --add-data "index.html;." --add-data "icone-192.png;." --add-data "icone-512.png;."
+          --add-binary "ffmpeg.exe;." app.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Telechargeur-exe
+          path: |
+            dist/Telechargeur.exe
+            README.md

@@ -24,12 +24,23 @@
 import os
 import shutil
 import string
+import sys
+import threading
+import webbrowser
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 import yt_dlp
 
-# Dossier de ce fichier (contient index.html, manifest, service worker)
-DOSSIER_APP = os.path.dirname(os.path.abspath(__file__))
+# Version exécutable (.exe PyInstaller) : les fichiers sont dans sys._MEIPASS.
+# Sinon : le dossier de ce fichier.
+EXE_GELE = getattr(sys, "frozen", False)
+DOSSIER_APP = sys._MEIPASS if EXE_GELE else os.path.dirname(os.path.abspath(__file__))
+
+# FFmpeg : dans l’exe (ffmpeg.exe fourni à la compilation), sinon celui du PATH
+if EXE_GELE and os.path.exists(os.path.join(DOSSIER_APP, "ffmpeg.exe")):
+    CHEMIN_FFMPEG = DOSSIER_APP
+else:
+    CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
 
@@ -166,7 +177,7 @@ def telecharger():
     if not dossier or not os.path.isabs(dossier):
         return jsonify(ok=False, message="Choisissez un dossier de destination."), 400
     # FFmpeg est requis (conversion MP3 et fusion audio/vidéo)
-    if not shutil.which("ffmpeg"):
+    if not CHEMIN_FFMPEG:
         return jsonify(ok=False, message="FFmpeg est introuvable. Double-cliquez sur Installer.bat, puis relancez Lancer.bat."), 400
     try:
         os.makedirs(dossier, exist_ok=True)
@@ -176,6 +187,7 @@ def telecharger():
     # Options yt-dlp selon le mode
     options = {
         "outtmpl": os.path.join(dossier, "%(title)s.%(ext)s"),
+        "ffmpeg_location": CHEMIN_FFMPEG,
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
@@ -198,6 +210,13 @@ def telecharger():
     return jsonify(ok=True, message=f"Terminé ! Fichier enregistré dans {dossier}")
 
 
+def ouvrir_navigateur():
+    # Ouvre la page dans le navigateur après le démarrage du serveur
+    webbrowser.open("http://127.0.0.1:5000/")
+
+
 if __name__ == "__main__":
     # Écoute seulement sur ce PC, jamais sur le réseau
+    if EXE_GELE:
+        threading.Timer(2.0, ouvrir_navigateur).start()
     app.run(host="127.0.0.1", port=5000, debug=False)
