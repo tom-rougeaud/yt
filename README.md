@@ -72,8 +72,16 @@ Retéléchargez le ZIP et remplacez les fichiers, puis relancez **Installer.bat*
 | `Lancer.bat` | Démarre l’appli et ouvre la page |
 | `app.py` | Serveur local : dossiers, création de dossier, téléchargement |
 | `index.html` | Page web (tout est intégré, aucune ressource externe) |
-| `icone.ico`, `icone.svg`, `icone-*.png` | Icône du Bureau, de l’onglet et de l’écran d’accueil |
+| `icone.ico`, `icone-*.png` | Icône du Bureau, de l’onglet et de l’écran d’accueil |
 
-## Crédits
+## Licences et attributions
 
-Rédigé avec l’aide de l’IA Claude Haiku 5.5 (Anthropic).
+- **yt-dlp** : distribué sous [The Unlicense](https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE), une dédicace au domaine public. Le projet est téléchargé séparément à l’installation.
+- **Flask** : distribué sous licence BSD à 3 clauses. Il est installé séparément.
+- **FFmpeg** (optionnel, mais nécessaire pour l’audio MP3 et la fusion vidéo) : n’est pas inclus dans ce dépôt. FFmpeg est sous LGPL 2.1 ou plus, avec des parties sous GPL selon la façon dont il est compilé. Voir [ffmpeg.org/legal.html](https://ffmpeg.org/legal.html).
+- **Icône et page** : créées pour ce projet, sans éléments tiers.
+- Rédigé avec l’aide de l’IA Claude Haiku 5.5 (Anthropic).
+
+## Avertissement
+
+Cet outil est fourni tel quel, sans garantie. L’utilisateur est seul responsable de l’usage qu’il en fait. Téléchargez uniquement des contenus libres de droits, des contenus que vous avez le droit de copier, ou des contenus dont l’auteur autorise le téléchargement. Respectez les conditions d’utilisation des sites concernés. Ce logiciel n’est ni affilié, ni approuvé, ni soutenu par YouTube, Google ni aucune plateforme. Ce texte n’est pas un avis juridique.

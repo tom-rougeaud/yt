@@ -9,6 +9,16 @@
 #
 # Installation : pip install flask yt-dlp   (FFmpeg conseillé pour l’audio/vidéo)
 # Lancement    : python app.py   puis ouvrir http://127.0.0.1:5000
+#
+# Licences et attributions :
+#   - yt-dlp : The Unlicense (domaine public), https://github.com/yt-dlp/yt-dlp
+#   - Flask  : licence BSD à 3 clauses, https://github.com/pallets/flask
+#   - FFmpeg (optionnel, installé séparément, non inclus) : LGPL 2.1+ avec
+#     parties GPL selon la version, https://ffmpeg.org/legal.html
+#
+# Avertissement : outil fourni sans garantie. L’utilisateur est seul responsable
+# de l’usage qu’il en fait. Respectez le droit d’auteur et les conditions d’utilisation
+# des sites. Ce logiciel n’est ni affilié ni approuvé par YouTube ni par Google.
 # =============================================================================
 
 import os
@@ -51,7 +61,6 @@ def manifeste():
     })
 
 
-@app.route("/icone.svg")
 @app.route("/icone-192.png")
 @app.route("/icone-512.png")
 def icone():
