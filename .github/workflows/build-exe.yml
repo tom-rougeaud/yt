@@ -34,9 +34,15 @@ jobs:
           --add-data "index.html;." --add-data "icone-192.png;." --add-data "icone-512.png;."
           --add-binary "ffmpeg.exe;." app.py
 
+      - name: Calculer l’empreinte SHA-256
+        shell: pwsh
+        run: |
+          (Get-FileHash dist/Telechargeur.exe -Algorithm SHA256).Hash + "  Telechargeur.exe" | Out-File -Encoding ascii dist/SHA256.txt
+
       - uses: actions/upload-artifact@v4
         with:
           name: Telechargeur-exe
           path: |
             dist/Telechargeur.exe
+            dist/SHA256.txt
             README.md
