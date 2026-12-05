@@ -7,6 +7,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -43,6 +46,18 @@ jobs:
         shell: pwsh
         run: |
           (Get-FileHash dist/Telechargeur.exe -Algorithm SHA256).Hash + "  Telechargeur.exe" | Out-File -Encoding ascii dist/SHA256.txt
+
+      # Publie le .exe dans la Release « exe-latest », visible sur la page d’accueil du dépôt
+      - name: Publier dans la Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view exe-latest *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create exe-latest --title "Téléchargeur : version exe portable" --notes "Version Windows sans installation de Python. Logiciel non signé : Windows peut afficher un avertissement. Vérifiez l’empreinte avec SHA256.txt. Voir le README." --target $env:GITHUB_SHA
+          }
+          gh release upload exe-latest dist/Telechargeur.exe dist/SHA256.txt --clobber
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
