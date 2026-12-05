@@ -352,7 +352,11 @@
       const reponse = await fetch('/api/dossiers?chemin=' + encodeURIComponent(chemin || ''));
       const resultat = await reponse.json();
       if (!resultat.ok) {
-        liste.innerHTML = '<div class="vide">' + resultat.message + '</div>';
+        liste.innerHTML = '';
+        const message = document.createElement('div');
+        message.className = 'vide';
+        message.textContent = resultat.message;
+        liste.appendChild(message);
         return;
       }
       cheminCourant = resultat.chemin;

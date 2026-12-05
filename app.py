@@ -45,6 +45,15 @@ else:
 app = Flask(__name__)
 
 
+@app.before_request
+def verifier_hote():
+    # Anti « DNS rebinding » : refuse les requêtes qui ne visent pas ce PC.
+    # Une page web malveillante ne peut ainsi pas piloter l’appli via son propre nom de domaine.
+    hote = request.host.split(":")[0]
+    if hote not in ("127.0.0.1", "localhost"):
+        return jsonify(ok=False, message="Accès refusé."), 403
+
+
 # -----------------------------------------------------------------------------
 # Pages et fichiers de l’appli
 # -----------------------------------------------------------------------------
@@ -186,7 +195,8 @@ def telecharger():
 
     # Options yt-dlp selon le mode
     options = {
-        "outtmpl": os.path.join(dossier, "%(title)s.%(ext)s"),
+        # Le % du chemin est doublé pour ne pas être lu comme un modèle yt-dlp
+        "outtmpl": os.path.join(dossier.replace("%", "%%"), "%(title)s.%(ext)s"),
         "ffmpeg_location": CHEMIN_FFMPEG,
         "noplaylist": True,
         "quiet": True,
