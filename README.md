@@ -5,7 +5,19 @@ Elle tourne **sur votre ordinateur uniquement** : rien n’est envoyé ailleurs.
 
 GitHub ne peut pas faire tourner l’appli. Il sert seulement à stocker les fichiers. Il faut donc les copier sur votre PC une fois.
 
-## Ce qu’il vous faut (Windows)
+## Version portable (.exe), sans Python
+
+Un fichier `Telechargeur.exe` est compilé automatiquement à chaque mise à jour du dépôt (onglet **Actions** de GitHub, puis le dernier run, puis **Artifacts**). Il contient Python, yt-dlp et FFmpeg. Il suffit de :
+
+1. Télécharger `Telechargeur-exe.zip` depuis l’onglet **Actions**, puis l’extraire.
+2. Débloquer le `.exe` (clic droit, **Propriétés**, **Débloquer**), puis double-cliquer dessus.
+3. Le navigateur s’ouvre sur la page. Ne fermez pas la fenêtre noire pendant l’utilisation.
+
+Ne pas oublier : Windows peut afficher « Windows a protégé votre PC ». Cliquez sur **Informations complémentaires**, puis **Exécuter quand même**.
+
+FFmpeg inclus dans le `.exe` est sous licence LGPL (build BtbN, voir [ffmpeg.org/legal.html](https://ffmpeg.org/legal.html)). Son code source est disponible sur [ffmpeg.org](https://ffmpeg.org).
+
+## Ce qu’il vous faut (version Python, Windows)
 
 - **Python** : installé depuis python.org, avec la case « Add Python to PATH » cochée.
 - **Une connexion internet**.
