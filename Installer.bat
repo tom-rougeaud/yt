@@ -32,7 +32,9 @@ if errorlevel 1 (
 
 echo.
 echo [3/3] Creation de l'icone sur le Bureau...
-powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Telechargeur.lnk'); $s.TargetPath='%~dp0Lancer.bat'; $s.WorkingDirectory='%~dp0'; $s.IconLocation='%~dp0icone.ico'; $s.Description='Telechargeur audio et video'; $s.Save()"
+REM Le chemin passe par une variable d'environnement : il peut contenir une apostrophe
+set "APPDIR=%~dp0"
+powershell -NoProfile -Command "$d=$env:APPDIR; $s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Telechargeur.lnk')); $s.TargetPath=(Join-Path $d 'Lancer.bat'); $s.WorkingDirectory=$d; $s.IconLocation=(Join-Path $d 'icone.ico'); $s.Description='Telechargeur audio et video'; $s.Save()"
 
 echo.
 echo Installation terminee. Une icone "Telechargeur" est sur le Bureau.
