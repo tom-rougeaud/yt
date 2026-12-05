@@ -34,8 +34,8 @@ echo.
 echo [3/3] Creation de l'icone sur le Bureau...
 REM Le chemin passe par une variable d'environnement : il peut contenir une apostrophe
 set "APPDIR=%~dp0"
-powershell -NoProfile -Command "$d=$env:APPDIR; $s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Telechargeur.lnk')); $s.TargetPath=(Join-Path $d 'Lancer.bat'); $s.WorkingDirectory=$d; $s.IconLocation=(Join-Path $d 'icone.ico'); $s.Description='Telechargeur audio et video'; $s.Save()"
+powershell -NoProfile -Command "$d=$env:APPDIR; $s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'YT-DL-TR.lnk')); $s.TargetPath=(Join-Path $d 'Lancer.bat'); $s.WorkingDirectory=$d; $s.IconLocation=(Join-Path $d 'icone.ico'); $s.Description='YT-DL-TR, téléchargeur audio et vidéo'; $s.Save()"
 
 echo.
-echo Installation terminee. Une icone "Telechargeur" est sur le Bureau.
+echo Installation terminee. Une icone "YT-DL-TR" est sur le Bureau.
 pause

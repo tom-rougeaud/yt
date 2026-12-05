@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # =============================================================================
-# Téléchargeur audio et vidéo (yt-dlp) : serveur local
+# YT-DL-TR, téléchargeur audio et vidéo (yt-dlp) : serveur local
 # Modèle d'IA utilisé pour la rédaction : Claude Haiku 5.5 (Anthropic)
 #
 # Le serveur tourne uniquement sur ce PC (127.0.0.1). La page web (index.html)
@@ -68,8 +68,8 @@ def accueil():
 def manifeste():
     # Fiche d’installation de l’appli sur l’écran d’accueil (PWA)
     return jsonify({
-        "name": "Téléchargeur audio et vidéo",
-        "short_name": "Téléchargeur",
+        "name": "YT-DL-TR, téléchargeur audio et vidéo",
+        "short_name": "YT-DL-TR",
         "start_url": "/",
         "display": "standalone",
         "background_color": "#1d1f3b",

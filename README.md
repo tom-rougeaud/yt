@@ -1,4 +1,4 @@
-# Téléchargeur audio et vidéo
+# YT-DL-TR, téléchargeur audio et vidéo
 
 Petite appli pour télécharger l’audio (MP3) ou la vidéo (MP4) d’un lien, dans le dossier de votre choix.
 Elle tourne **sur votre ordinateur uniquement** : rien n’est envoyé ailleurs.
@@ -7,9 +7,9 @@ GitHub ne peut pas faire tourner l’appli. Il sert seulement à stocker les fic
 
 ## Version portable (.exe), sans Python
 
-Un fichier `Telechargeur.exe` est compilé automatiquement à chaque mise à jour du dépôt (onglet **Actions** de GitHub, puis le dernier run, puis **Artifacts**). Il contient Python, yt-dlp et FFmpeg. Il suffit de :
+Un fichier `YT-DL-TR.exe` est compilé automatiquement à chaque mise à jour du dépôt (onglet **Actions** de GitHub, puis le dernier run, puis **Artifacts**). Il contient Python, yt-dlp et FFmpeg. Il suffit de :
 
-1. Télécharger `Telechargeur-exe.zip` depuis l’onglet **Actions**, puis l’extraire.
+1. Télécharger `YT-DL-TR-exe.zip` depuis l’onglet **Actions**, puis l’extraire.
 2. Débloquer le `.exe` (clic droit, **Propriétés**, **Débloquer**), puis double-cliquer dessus.
 3. Le navigateur s’ouvre sur la page. Ne fermez pas la fenêtre noire pendant l’utilisation.
 
@@ -30,7 +30,7 @@ Le reste (Flask, yt-dlp, FFmpeg) est installé automatiquement.
 2. Dans Téléchargements, faites un clic droit sur le ZIP, puis **Propriétés**. Cochez **Débloquer** en bas de la fenêtre, puis **OK**. Cette étape évite les avertissements de Windows sur les fichiers téléchargés.
 3. Faites un clic droit sur le ZIP, puis **Extraire tout**.
 4. Ouvrez le dossier extrait (`yt-main` ou `yt`). Il doit contenir `Installer.bat`, `Lancer.bat`, `app.py`, `index.html` et les icônes.
-5. Double-cliquez sur **Installer.bat** et attendez la fin. Il crée une icône **Téléchargeur** sur le Bureau.
+5. Double-cliquez sur **Installer.bat** et attendez la fin. Il crée une icône **YT-DL-TR** sur le Bureau.
 6. Si Windows demande l’accès pour l’installation de FFmpeg, acceptez.
 7. Fermez la fenêtre. Elle vous demande de relancer `Lancer.bat` si FFmpeg vient d’être installé.
 
@@ -45,7 +45,7 @@ Si l’avertissement revient à chaque fois, refaites l’étape **Débloquer** 
 
 ### Icône du Bureau
 
-Si l’icône n’apparaît pas, faites un clic droit sur **Lancer.bat**, puis **Envoyer vers**, puis **Bureau (créer un raccourci)**. Renommez ensuite le raccourci en « Téléchargeur ».
+Si l’icône n’apparaît pas, faites un clic droit sur **Lancer.bat**, puis **Envoyer vers**, puis **Bureau (créer un raccourci)**. Renommez ensuite le raccourci en « YT-DL-TR ».
 
 ## Utilisation courante
 
