@@ -1,0 +1,179 @@
+# -*- coding: utf-8 -*-
+# =============================================================================
+# Téléchargeur audio et vidéo (yt-dlp) : serveur local
+# Modèle d'IA utilisé pour la rédaction : Claude Haiku 5.5 (Anthropic)
+#
+# Le serveur tourne uniquement sur ce PC (127.0.0.1). La page web (index.html)
+# lui demande la liste des dossiers, crée un dossier si besoin, puis lance
+# yt-dlp avec le lien et le mode choisis.
+#
+# Installation : pip install flask yt-dlp   (FFmpeg conseillé pour l’audio/vidéo)
+# Lancement    : python app.py   puis ouvrir http://127.0.0.1:5000
+# =============================================================================
+
+import os
+import string
+
+from flask import Flask, Response, jsonify, request, send_from_directory
+import yt_dlp
+
+# Dossier de ce fichier (contient index.html, manifest, service worker)
+DOSSIER_APP = os.path.dirname(os.path.abspath(__file__))
+
+app = Flask(__name__)
+
+
+# -----------------------------------------------------------------------------
+# Pages et fichiers de l’appli
+# -----------------------------------------------------------------------------
+
+@app.route("/")
+def accueil():
+    # Page principale
+    return send_from_directory(DOSSIER_APP, "index.html")
+
+
+@app.route("/manifest.json")
+def manifeste():
+    # Fiche d’installation de l’appli sur l’écran d’accueil (PWA)
+    return jsonify({
+        "name": "Téléchargeur audio et vidéo",
+        "short_name": "Téléchargeur",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#1d1f3b",
+        "theme_color": "#1d1f3b",
+        "icons": [],
+    })
+
+
+@app.route("/sw.js")
+def service_worker():
+    # Service worker minimal : indispensable pour l’installation sur PC et Android
+    contenu = "self.addEventListener('fetch', () => {});"
+    return Response(contenu, mimetype="application/javascript")
+
+
+# -----------------------------------------------------------------------------
+# Navigation dans les dossiers du PC
+# -----------------------------------------------------------------------------
+
+def lister_lecteurs():
+    # Sous Windows : liste les lecteurs existants (C:\\, D:\\…)
+    return [f"{lettre}:\\" for lettre in string.ascii_uppercase
+            if os.path.exists(f"{lettre}:\\")]
+
+
+@app.route("/api/dossiers")
+def dossiers():
+    # Renvoie le chemin courant, le dossier parent et les sous-dossiers.
+    # Sans chemin : affiche les lecteurs (Windows) ou la racine (autres systèmes).
+    chemin = (request.args.get("chemin") or "").strip()
+
+    if not chemin:
+        if os.name == "nt":
+            return jsonify(ok=True, chemin="", parent=None,
+                           dossiers=[{"nom": l, "chemin": l} for l in lister_lecteurs()])
+        chemin = os.path.abspath(os.sep)
+
+    if not os.path.isdir(chemin):
+        return jsonify(ok=False, message="Ce dossier n’existe pas."), 404
+
+    try:
+        noms = sorted(os.listdir(chemin), key=str.lower)
+    except PermissionError:
+        return jsonify(ok=False, message="Accès refusé à ce dossier."), 403
+
+    sous_dossiers = []
+    for nom in noms:
+        complet = os.path.join(chemin, nom)
+        # On cache les dossiers cachés et ceux qu’on ne peut pas lire
+        if nom.startswith(".") or not os.path.isdir(complet):
+            continue
+        if not os.access(complet, os.R_OK):
+            continue
+        sous_dossiers.append({"nom": nom, "chemin": complet})
+
+    parent = os.path.dirname(chemin.rstrip("\\/"))
+    if parent == chemin or not parent:
+        # Racine d’un lecteur : le parent est la liste des lecteurs
+        parent = "" if os.name == "nt" else None
+
+    return jsonify(ok=True, chemin=chemin, parent=parent, dossiers=sous_dossiers)
+
+
+@app.route("/api/creer-dossier", methods=["POST"])
+def creer_dossier():
+    # Crée un nouveau sous-dossier dans le dossier courant
+    donnees = request.get_json(silent=True) or {}
+    parent = (donnees.get("chemin") or "").strip()
+    nom = (donnees.get("nom") or "").strip()
+
+    # Le nom ne doit contenir aucun séparateur de chemin
+    interdits = set('\\/:*?"<>|')
+    if not nom or any(c in interdits for c in nom) or nom in (".", ".."):
+        return jsonify(ok=False, message="Nom de dossier non valide."), 400
+    if not os.path.isdir(parent):
+        return jsonify(ok=False, message="Dossier parent introuvable."), 404
+
+    nouveau = os.path.join(parent, nom)
+    try:
+        os.makedirs(nouveau, exist_ok=True)
+    except OSError as erreur:
+        return jsonify(ok=False, message=f"Création impossible : {erreur}"), 400
+
+    return jsonify(ok=True, chemin=nouveau)
+
+
+# -----------------------------------------------------------------------------
+# Téléchargement
+# -----------------------------------------------------------------------------
+
+@app.route("/telecharger", methods=["POST"])
+def telecharger():
+    # Reçoit le lien, le mode (audio ou vidéo) et le dossier de destination
+    donnees = request.get_json(silent=True) or {}
+    lien = (donnees.get("lien") or "").strip()
+    mode = donnees.get("mode", "video")
+    dossier = (donnees.get("dossier") or "").strip()
+
+    # Contrôles avant de lancer le téléchargement
+    if not lien.startswith(("http://", "https://")):
+        return jsonify(ok=False, message="Le lien doit commencer par http:// ou https://"), 400
+    if mode not in ("audio", "video"):
+        return jsonify(ok=False, message="Mode inconnu."), 400
+    if not dossier or not os.path.isabs(dossier):
+        return jsonify(ok=False, message="Choisissez un dossier de destination."), 400
+    try:
+        os.makedirs(dossier, exist_ok=True)
+    except OSError as erreur:
+        return jsonify(ok=False, message=f"Dossier inutilisable : {erreur}"), 400
+
+    # Options yt-dlp selon le mode
+    options = {
+        "outtmpl": os.path.join(dossier, "%(title)s.%(ext)s"),
+        "noplaylist": True,
+        "quiet": True,
+        "no_warnings": True,
+    }
+    if mode == "audio":
+        # Son seul, converti en MP3 (FFmpeg requis)
+        options["format"] = "bestaudio/best"
+        options["postprocessors"] = [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3"}]
+    else:
+        # Meilleure vidéo et meilleur son, fusionnés en MP4 (FFmpeg requis)
+        options["format"] = "bestvideo+bestaudio/best"
+        options["merge_output_format"] = "mp4"
+
+    try:
+        with yt_dlp.YoutubeDL(options) as ydl:
+            ydl.download([lien])
+    except Exception as erreur:
+        return jsonify(ok=False, message=f"Échec du téléchargement : {erreur}"), 500
+
+    return jsonify(ok=True, message=f"Terminé ! Fichier enregistré dans {dossier}")
+
+
+if __name__ == "__main__":
+    # Écoute seulement sur ce PC, jamais sur le réseau
+    app.run(host="127.0.0.1", port=5000, debug=False)

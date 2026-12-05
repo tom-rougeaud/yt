@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<!--
+  Page : téléchargeur audio et vidéo (yt-dlp)
+  Modèle d’IA utilisé pour la rédaction : Claude Haiku 5.5 (Anthropic)
+  Aucune ressource externe : pas de CDN, pas de police distante, pas de traceur.
+  Les icônes et les filigranes sont dessinés en SVG dans cette page.
+-->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1d1f3b">
+<link rel="manifest" href="/manifest.json">
+<title>Téléchargeur audio et vidéo</title>
+<style>
+  /* Palette profonde et douce (pas de couleurs néon) */
+  :root {
+    --nuit: #1d1f3b;
+    --prune: #3a2b4f;
+    --carte: rgba(255, 255, 255, 0.07);
+    --bord: rgba(255, 255, 255, 0.14);
+    --texte: #f2f0f7;
+    --doux: #b9b6cc;
+    --sarcelle: #3fa6a0;
+    --corail: #d9786b;
+    --ambre: #d9a441;
+    --violet: #8c73c7;
+    --rouge-doux: #d98a8a;
+    --vert-doux: #7fbf9a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    color: var(--texte);
+    background: linear-gradient(160deg, var(--nuit) 0%, var(--prune) 100%);
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Filigranes décoratifs (caméra, ondes audio, notes) en arrière-plan */
+  .filigrane {
+    position: fixed;
+    pointer-events: none;
+    opacity: 0.07;
+    z-index: 0;
+  }
+  .filigrane.f1 { top: 6%; left: -40px; width: 220px; }
+  .filigrane.f2 { bottom: 8%; right: -30px; width: 260px; }
+  .filigrane.f3 { top: 52%; left: 42%; width: 160px; }
+
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
+  }
+  header { text-align: center; margin-bottom: 20px; }
+  header h1 { margin: 0 0 6px; font-size: clamp(1.5rem, 4vw, 2rem); }
+  header p { margin: 0; color: var(--doux); }
+
+  /* Cartes de choix audio / vidéo */
+  .choix {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .choix input { position: absolute; opacity: 0; pointer-events: none; }
+  .choix label {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 18px 12px;
+    background: var(--carte);
+    border: 2px solid var(--bord);
+    border-radius: 18px;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    text-align: center;
+  }
+  .choix label:hover { transform: translateY(-2px); }
+  .choix label svg { width: 46px; height: 46px; }
+  .choix .audio { color: var(--ambre); }
+  .choix .video { color: var(--sarcelle); }
+  .choix input:checked + label { border-color: currentColor; background: rgba(255, 255, 255, 0.13); }
+  .choix input:focus-visible + label { outline: 3px solid var(--violet); outline-offset: 2px; }
+  .choix strong { color: var(--texte); font-size: 1.05rem; }
+  .choix small { color: var(--doux); }
+
+  /* Champs */
+  .bloc {
+    background: var(--carte);
+    border: 1px solid var(--bord);
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  label.titre { display: block; font-weight: 600; margin-bottom: 8px; }
+  input[type="text"] {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--bord);
+    background: rgba(0, 0, 0, 0.25);
+    color: var(--texte);
+  }
+  input[type="text"]:focus { outline: 2px solid var(--violet); border-color: transparent; }
+  .ligne-dossier { display: flex; gap: 8px; }
+  .ligne-dossier input { flex: 1; min-width: 0; }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 16px;
+    color: #15172b;
+    background: var(--sarcelle);
+    font-weight: 600;
+  }
+  button.secondaire { background: rgba(255, 255, 255, 0.14); color: var(--texte); }
+  button.corail { background: var(--corail); }
+  button:disabled { opacity: 0.5; cursor: wait; }
+  button:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+  .bouton-principal { width: 100%; padding: 16px; font-size: 1.05rem; margin-top: 4px; }
+
+  #etat { min-height: 1.5em; margin-top: 14px; text-align: center; }
+  #etat.erreur { color: var(--rouge-doux); }
+  #etat.succes { color: var(--vert-doux); }
+  #etat.attente { color: var(--ambre); }
+
+  /* Fenêtre de choix du dossier */
+  .voile {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 10, 25, 0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 10;
+  }
+  .voile.ouvert { display: flex; }
+  .fenetre {
+    width: 100%;
+    max-width: 560px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--prune);
+    border: 1px solid var(--bord);
+    border-radius: 20px;
+    padding: 18px;
+  }
+  .fenetre h2 { margin: 0 0 10px; font-size: 1.2rem; }
+  .fil {
+    font-size: 0.9rem;
+    color: var(--doux);
+    word-break: break-all;
+    margin-bottom: 10px;
+  }
+  .liste {
+    flex: 1;
+    overflow-y: auto;
+    border: 1px solid var(--bord);
+    border-radius: 12px;
+    min-height: 180px;
+    background: rgba(0, 0, 0, 0.2);
+  }
+  .liste button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: var(--texte);
+    border-radius: 0;
+    border-bottom: 1px solid var(--bord);
+    font-weight: 400;
+    padding: 12px 14px;
+  }
+  .liste button:hover { background: rgba(255, 255, 255, 0.08); }
+  .liste button svg { flex-shrink: 0; width: 20px; height: 20px; color: var(--ambre); }
+  .vide { padding: 20px; color: var(--doux); text-align: center; }
+  .actions-fenetre { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; justify-content: space-between; }
+  .actions-fenetre .groupe { display: flex; gap: 8px; flex-wrap: wrap; }
+  .nouveau { display: none; margin-top: 10px; gap: 8px; }
+  .nouveau.ouvert { display: flex; }
+  .nouveau input { flex: 1; min-width: 0; }
+
+  /* Bandeau d’installation */
+  #installer { display: none; margin: 0 auto 14px; }
+  #installer.visible { display: inline-block; }
+  .aide-ios { display: none; color: var(--doux); font-size: 0.9rem; text-align: center; }
+  .aide-ios.visible { display: block; }
+
+  footer {
+    margin-top: 26px;
+    font-size: 0.85rem;
+    color: var(--doux);
+    text-align: center;
+  }
+
+  /* Petits écrans */
+  @media (max-width: 480px) {
+    .choix { grid-template-columns: 1fr; }
+    .choix label { flex-direction: row; text-align: left; padding: 14px; }
+    .choix label svg { width: 38px; height: 38px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Filigranes décoratifs : caméra, ondes audio, note de musique -->
+<svg class="filigrane f1" viewBox="0 0 200 150" aria-hidden="true">
+  <rect x="10" y="40" width="130" height="90" rx="14" fill="none" stroke="#fff" stroke-width="6"/>
+  <polygon points="140,70 190,40 190,120 140,90" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="60" cy="85" r="22" fill="none" stroke="#fff" stroke-width="6"/>
+</svg>
+<svg class="filigrane f2" viewBox="0 0 240 120" aria-hidden="true">
+  <g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round">
+    <path d="M10 60 Q 25 20 40 60 T 70 60 T 100 60 T 130 60 T 160 60 T 190 60 T 220 60"/>
+    <path d="M10 85 Q 25 50 40 85 T 70 85 T 100 85 T 130 85 T 160 85 T 190 85 T 220 85" opacity="0.6"/>
+  </g>
+</svg>
+<svg class="filigrane f3" viewBox="0 0 100 120" aria-hidden="true">
+  <path d="M30 90 V25 L85 12 V80" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="22" cy="92" r="14" fill="#fff"/>
+  <circle cx="77" cy="82" r="14" fill="#fff"/>
+</svg>
+
+<main>
+  <header>
+    <h1>Téléchargeur audio et vidéo</h1>
+    <p>Collez un lien, choisissez le format, puis le dossier.</p>
+  </header>
+
+  <button id="installer" class="secondaire" type="button">Installer l’appli sur cet appareil</button>
+  <p id="aide-ios" class="aide-ios">Sur iPhone ou iPad : touchez Partager, puis « Sur l’écran d’accueil ».</p>
+
+  <form id="formulaire" autocomplete="off">
+
+    <!-- Choix du format -->
+    <div class="choix" role="radiogroup" aria-label="Format">
+      <input type="radio" id="mode-audio" name="mode" value="audio">
+      <label for="mode-audio" class="audio">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M18 36V12l22-5v24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+          <circle cx="12" cy="36" r="6" fill="currentColor"/>
+          <circle cx="34" cy="31" r="6" fill="currentColor"/>
+        </svg>
+        <strong>Audio</strong>
+        <small>Musique en MP3</small>
+      </label>
+
+      <input type="radio" id="mode-video" name="mode" value="video" checked>
+      <label for="mode-video" class="video">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="4" y="12" width="28" height="24" rx="5" fill="none" stroke="currentColor" stroke-width="3.5"/>
+          <polygon points="32,20 44,13 44,35 32,28" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+        </svg>
+        <strong>Vidéo</strong>
+        <small>Vidéo en MP4</small>
+      </label>
+    </div>
+
+    <!-- Lien -->
+    <div class="bloc">
+      <label class="titre" for="lien">Lien de la vidéo</label>
+      <input type="text" id="lien" name="lien" autocomplete="off" placeholder="https://…" required>
+    </div>
+
+    <!-- Dossier -->
+    <div class="bloc">
+      <label class="titre" for="dossier">Dossier de destination</label>
+      <div class="ligne-dossier">
+        <input type="text" id="dossier" name="dossier" autocomplete="off" placeholder="Choisissez un dossier" readonly required>
+        <button type="button" id="ouvrir-dossiers" class="secondaire">Parcourir</button>
+      </div>
+    </div>
+
+    <button type="submit" id="bouton" class="bouton-principal">Télécharger</button>
+  </form>
+
+  <div id="etat" role="status" aria-live="polite"></div>
+
+  <footer>
+    Modèle d’IA utilisé pour la rédaction : Claude Haiku 5.5 (Anthropic).
+  </footer>
+</main>
+
+<!-- Fenêtre de navigation dans les dossiers -->
+<div class="voile" id="voile" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre">
+  <div class="fenetre">
+    <h2 id="titre-fenetre">Choisir un dossier</h2>
+    <div class="fil" id="fil"></div>
+    <div class="liste" id="liste"></div>
+
+    <div class="nouveau" id="zone-nouveau">
+      <input type="text" id="nom-nouveau" autocomplete="off" placeholder="Nom du nouveau dossier">
+      <button type="button" id="valider-nouveau">Créer</button>
+    </div>
+
+    <div class="actions-fenetre">
+      <div class="groupe">
+        <button type="button" id="btn-nouveau" class="secondaire">Nouveau dossier</button>
+      </div>
+      <div class="groupe">
+        <button type="button" id="annuler-dossier" class="secondaire">Annuler</button>
+        <button type="button" id="choisir-dossier">Choisir ce dossier</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ----- Éléments de la page -----
+  const formulaire = document.getElementById('formulaire');
+  const bouton = document.getElementById('bouton');
+  const etat = document.getElementById('etat');
+  const champDossier = document.getElementById('dossier');
+  const voile = document.getElementById('voile');
+  const fil = document.getElementById('fil');
+  const liste = document.getElementById('liste');
+  const zoneNouveau = document.getElementById('zone-nouveau');
+  const nomNouveau = document.getElementById('nom-nouveau');
+
+  // Dossier affiché dans la fenêtre (chemin courant)
+  let cheminCourant = '';
+
+  // Affiche un message : type = '', 'succes', 'erreur' ou 'attente'
+  function afficher(message, type) {
+    etat.textContent = message;
+    etat.className = type || '';
+  }
+
+  // Charge la liste des sous-dossiers du chemin donné
+  async function charger(chemin) {
+    liste.innerHTML = '<div class="vide">Chargement…</div>';
+    try {
+      const reponse = await fetch('/api/dossiers?chemin=' + encodeURIComponent(chemin || ''));
+      const resultat = await reponse.json();
+      if (!resultat.ok) {
+        liste.innerHTML = '<div class="vide">' + resultat.message + '</div>';
+        return;
+      }
+      cheminCourant = resultat.chemin;
+      fil.textContent = cheminCourant || 'Lecteurs de cet ordinateur';
+
+      // Ligne « dossier parent » si elle existe
+      liste.innerHTML = '';
+      if (resultat.parent !== null && resultat.chemin) {
+        ajouterLigne('↰ Dossier parent', resultat.parent || '');
+      }
+      if (resultat.dossiers.length === 0) {
+        const vide = document.createElement('div');
+        vide.className = 'vide';
+        vide.textContent = 'Aucun sous-dossier ici.';
+        liste.appendChild(vide);
+      }
+      resultat.dossiers.forEach((dossier) => ajouterLigne(dossier.nom, dossier.chemin));
+    } catch (erreur) {
+      liste.innerHTML = '<div class="vide">Impossible de lire les dossiers. Le serveur tourne-t-il ?</div>';
+    }
+  }
+
+  // Ajoute une ligne cliquable (dossier) dans la liste
+  function ajouterLigne(nom, chemin) {
+    const ligne = document.createElement('button');
+    ligne.type = 'button';
+    ligne.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z" fill="currentColor"/></svg>';
+    const texte = document.createElement('span');
+    texte.textContent = nom;
+    ligne.appendChild(texte);
+    ligne.addEventListener('click', () => charger(chemin));
+    liste.appendChild(ligne);
+  }
+
+  // Ouvre la fenêtre, en partant du dossier déjà choisi s’il existe
+  document.getElementById('ouvrir-dossiers').addEventListener('click', () => {
+    voile.classList.add('ouvert');
+    zoneNouveau.classList.remove('ouvert');
+    charger(champDossier.value || '');
+  });
+
+  // Fermer sans rien changer
+  document.getElementById('annuler-dossier').addEventListener('click', () => {
+    voile.classList.remove('ouvert');
+  });
+
+  // Valider le dossier affiché
+  document.getElementById('choisir-dossier').addEventListener('click', () => {
+    if (!cheminCourant) {
+      afficher('Ouvrez un dossier avant de le choisir.', 'erreur');
+      return;
+    }
+    champDossier.value = cheminCourant;
+    voile.classList.remove('ouvert');
+    afficher('', '');
+  });
+
+  // Afficher la zone de création d’un dossier
+  document.getElementById('btn-nouveau').addEventListener('click', () => {
+    if (!cheminCourant) {
+      afficher('Ouvrez d’abord un dossier parent, puis créez le nouveau dossier dedans.', 'erreur');
+      return;
+    }
+    zoneNouveau.classList.add('ouvert');
+    nomNouveau.focus();
+  });
+
+  // Créer le dossier dans le chemin courant, puis s’y placer
+  document.getElementById('valider-nouveau').addEventListener('click', async () => {
+    try {
+      const reponse = await fetch('/api/creer-dossier', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chemin: cheminCourant, nom: nomNouveau.value })
+      });
+      const resultat = await reponse.json();
+      if (!resultat.ok) {
+        afficher(resultat.message, 'erreur');
+        return;
+      }
+      nomNouveau.value = '';
+      zoneNouveau.classList.remove('ouvert');
+      charger(resultat.chemin);
+    } catch (erreur) {
+      afficher('Création impossible : serveur injoignable.', 'erreur');
+    }
+  });
+
+  // Envoi du formulaire au serveur local
+  formulaire.addEventListener('submit', async (evenement) => {
+    evenement.preventDefault();
+    const modeChoisi = formulaire.querySelector('input[name="mode"]:checked');
+    if (!modeChoisi) {
+      afficher('Choisissez Audio ou Vidéo.', 'erreur');
+      return;
+    }
+    if (!champDossier.value) {
+      afficher('Choisissez un dossier de destination.', 'erreur');
+      return;
+    }
+
+    bouton.disabled = true;
+    afficher('Téléchargement en cours… ça peut prendre un moment.', 'attente');
+
+    try {
+      const reponse = await fetch('/telecharger', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lien: document.getElementById('lien').value,
+          mode: modeChoisi.value,
+          dossier: champDossier.value
+        })
+      });
+      const resultat = await reponse.json();
+      afficher(resultat.message, resultat.ok ? 'succes' : 'erreur');
+    } catch (erreur) {
+      afficher('Impossible de joindre le serveur. Vérifiez que app.py tourne bien.', 'erreur');
+    } finally {
+      bouton.disabled = false;
+    }
+  });
+
+  // ----- Installation sur l’écran d’accueil -----
+  // Enregistre le service worker (nécessaire pour l’installation)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+
+  let invitationInstallation = null;
+  const boutonInstaller = document.getElementById('installer');
+  const aideIos = document.getElementById('aide-ios');
+
+  // Chrome et Edge proposent l’installation : on affiche le bouton
+  window.addEventListener('beforeinstallprompt', (evenement) => {
+    evenement.preventDefault();
+    invitationInstallation = evenement;
+    boutonInstaller.classList.add('visible');
+  });
+
+  boutonInstaller.addEventListener('click', async () => {
+    if (!invitationInstallation) return;
+    invitationInstallation.prompt();
+    await invitationInstallation.userChoice;
+    invitationInstallation = null;
+    boutonInstaller.classList.remove('visible');
+  });
+
+  // Sur iPhone et iPad, pas d’invite automatique : on explique la manœuvre
+  const estIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  if (estIos && !window.navigator.standalone) {
+    aideIos.classList.add('visible');
+  }
+</script>
+</body>
+</html>
