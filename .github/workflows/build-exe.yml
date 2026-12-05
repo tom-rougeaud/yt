@@ -11,9 +11,9 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
@@ -21,10 +21,15 @@ jobs:
         run: python -m pip install flask yt-dlp pyinstaller
 
       # FFmpeg LGPL (build BtbN), inclus dans l’exe. Voir la section « Licences » du README.
-      - name: Télécharger FFmpeg
+      - name: Télécharger FFmpeg et vérifier son empreinte
         shell: pwsh
         run: |
           Invoke-WebRequest -Uri "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip" -OutFile ffmpeg.zip
+          # Empreinte SHA-256 attendue. Si BtbN publie une nouvelle version, ce contrôle échoue :
+          # vérifiez la nouvelle empreinte, puis mettez-la à jour ici.
+          $attendu = "4ba3b0cad1849e2ae750d342ee62e117cd859239b16c83c385c562381903ec7e"
+          $obtenu = (Get-FileHash ffmpeg.zip -Algorithm SHA256).Hash.ToLower()
+          if ($obtenu -ne $attendu) { Write-Error "Empreinte FFmpeg différente : $obtenu"; exit 1 }
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-tmp
           Copy-Item (Get-ChildItem -Recurse -Filter ffmpeg.exe ffmpeg-tmp | Select-Object -First 1).FullName -Destination ffmpeg.exe
 
@@ -39,7 +44,7 @@ jobs:
         run: |
           (Get-FileHash dist/Telechargeur.exe -Algorithm SHA256).Hash + "  Telechargeur.exe" | Out-File -Encoding ascii dist/SHA256.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Telechargeur-exe
           path: |
