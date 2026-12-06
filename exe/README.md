@@ -1,5 +1,9 @@
 # YT-DL-TR : téléchargement en un clic (Windows)
 
+YT-DL-TR est une **interface simplifiée** pour yt-dlp. yt-dlp est un outil puissant, mais il s’utilise dans une fenêtre de commandes, avec des options à retenir. YT-DL-TR en est l’intermédiaire : vous collez un lien, vous choisissez **Audio** ou **Vidéo**, vous choisissez un dossier, et l’appli fait le reste. YT-DL-TR n’est pas une copie de yt-dlp : il l’appelle **tel quel**, sans en modifier le code.
+
+> ⚠️ **Dépendance à yt-dlp et limite importante.** YT-DL-TR repose sur **yt-dlp**, un outil libre développé par une communauté de bénévoles. L’appli ne fonctionne que tant que le site de la vidéo laisse yt-dlp télécharger ses contenus. Si ce site change **son fonctionnement ou sa politique**, l’outil peut **cesser de fonctionner, sans préavis**, et **rien ne garantit une correction**. Ce téléchargement peut aussi être **contraire aux conditions d’utilisation du site**.
+
 Ce dossier explique comment installer **YT-DL-TR** sans rien configurer, sans Python.
 
 ## 1. Télécharger
@@ -52,7 +56,6 @@ YT-DL-TR ne s’installe pas au sens classique : c’est un seul fichier. Pour t
 
 ## À savoir
 
-> **Limite importante.** YT-DL-TR repose sur yt-dlp, un outil libre développé par une communauté de bénévoles. Si YouTube ou un autre site change son fonctionnement, ou sa politique, le téléchargement peut cesser de marcher, sans préavis. Le téléchargement peut aussi être contraire aux conditions d’utilisation du site. Dans ce cas, l’outil ne fonctionnera plus, même s’il est à jour.
 
 
 - Respectez le droit d’auteur. Ne téléchargez que des contenus libres de droits ou dont l’auteur autorise la copie.
