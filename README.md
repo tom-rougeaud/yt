@@ -11,13 +11,13 @@ Elle tourne **sur votre ordinateur uniquement** : rien n’est envoyé ailleurs.
 
 GitHub ne peut pas faire tourner l’appli. Il sert seulement à stocker les fichiers. Il faut donc les copier sur votre PC une fois.
 
-## Découpage audio pour lecteur (Yoto Mini)
+## Découpage audio en tronçons (option)
 
-En mode **Audio**, cochez **Découper en tronçons** puis choisissez la taille : **10 min**, **30 min**, **1 heure** (recommandé) ou **par poids (≤ 100 Mo)**.
+En mode **Audio**, vous pouvez cocher **Découper en tronçons** puis choisir la taille : **10 min**, **30 min**, **1 heure** (recommandé) ou **par poids (≤ 100 Mo)**. Sans cette case, le fichier reste entier.
 
 - Le son est enregistré en **MP3 à 192 kbit/s**. Le découpage ne réencode pas le son : la qualité reste la même.
 - Les tronçons vont dans un dossier au nom du titre : `partie-001.mp3`, `partie-002.mp3`…
-- Les limites des cartes Yoto ne sont pas publiées avec précision : vérifiez-les avant de graver une carte.
+- Vérifiez les limites de votre lecteur ou de votre support avant d’y copier les fichiers.
 
 ## Version portable (.exe), sans Python
 
