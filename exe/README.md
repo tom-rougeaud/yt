@@ -52,5 +52,8 @@ YT-DL-TR ne s’installe pas au sens classique : c’est un seul fichier. Pour t
 
 ## À savoir
 
+> **Limite importante.** YT-DL-TR repose sur yt-dlp, un outil libre développé par une communauté de bénévoles. Si YouTube ou un autre site change son fonctionnement, ou sa politique, le téléchargement peut cesser de marcher, sans préavis. Le téléchargement peut aussi être contraire aux conditions d’utilisation du site. Dans ce cas, l’outil ne fonctionnera plus, même s’il est à jour.
+
+
 - Respectez le droit d’auteur. Ne téléchargez que des contenus libres de droits ou dont l’auteur autorise la copie.
 - Le programme fonctionne uniquement sur votre ordinateur. Rien n’est envoyé ailleurs.

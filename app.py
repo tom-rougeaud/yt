@@ -43,6 +43,7 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
+APPLI_VERSION = "1.1.0"
 
 
 @app.before_request
@@ -236,6 +237,12 @@ def telecharger():
         return jsonify(ok=False, message=f"Échec du téléchargement : {erreur}"), 500
 
     return jsonify(ok=True, message=f"Terminé ! Fichier enregistré dans {dossier}")
+
+
+@app.route("/api/version")
+def version():
+    # Version du moteur yt-dlp intégré, et version de l’appli (pour savoir si une mise à jour existe)
+    return jsonify(ok=True, yt_dlp=yt_dlp.version.__version__, appli=APPLI_VERSION)
 
 
 @app.route("/api/effacer-traces", methods=["POST"])

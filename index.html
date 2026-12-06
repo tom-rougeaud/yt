@@ -297,6 +297,7 @@
   <!-- Confidentialité : aucune donnée n’est collectée ni envoyée. Le bouton efface les traces laissées par yt-dlp. -->
   <footer>
     <button type="button" id="effacer" class="secondaire">Effacer les traces</button>
+    <p class="liens-pied">Version de l’appli : <span id="version-appli">…</span> · Moteur yt-dlp : <span id="version-moteur">…</span></p>
     <p class="liens-pied"><a href="/apropos">À propos</a> · <a href="/donnees">Données</a> · <a href="/confidentialite">Confidentialité</a></p>
     Rédigé avec l’aide de l’IA Claude Haiku 5.5 (Anthropic).<br>
     Logiciel non signé : l’avertissement Windows est normal, son code est public. Outil destiné à un usage personnel. Ne téléchargez que des contenus libres de droits ou dont l’auteur autorise la copie. Utilise yt-dlp (The Unlicense).
@@ -482,6 +483,12 @@
       bouton.disabled = false;
     }
   });
+
+  // Affiche les versions de l’appli et du moteur yt-dlp
+  fetch('/api/version').then((r) => r.json()).then((v) => {
+    document.getElementById('version-appli').textContent = v.appli;
+    document.getElementById('version-moteur').textContent = v.yt_dlp;
+  }).catch(() => {});
 
   // Efface les traces laissées par yt-dlp (cache éventuel)
   document.getElementById('effacer').addEventListener('click', async () => {

@@ -75,6 +75,9 @@ Retéléchargez le ZIP et remplacez les fichiers, puis relancez **Installer.bat*
 
 ## Remarques
 
+> **Limite importante.** YT-DL-TR repose sur yt-dlp, un outil libre développé par une communauté de bénévoles. L’appli ne fonctionne que tant que le site de la vidéo laisse yt-dlp télécharger ses contenus. Si ce site change son fonctionnement ou sa politique, l’outil peut cesser de fonctionner, sans préavis, et rien ne garantit une correction. Ce téléchargement peut aussi être contraire aux conditions d’utilisation du site.
+
+
 - Respectez le droit d’auteur et les conditions d’utilisation des sites. Le téléchargement de contenus protégés peut être interdit.
 - L’appli n’écoute que sur votre PC (`127.0.0.1`).
 

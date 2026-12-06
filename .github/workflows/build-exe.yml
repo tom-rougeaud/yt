@@ -5,6 +5,9 @@ name: Compiler l’exe
 on:
   push:
     branches: [main]
+  # Chaque lundi à 6 h (UTC) : récupère la dernière version de yt-dlp
+  schedule:
+    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 permissions:
