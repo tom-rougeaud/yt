@@ -47,7 +47,7 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
-APPLI_VERSION = "1.2.0"
+APPLI_VERSION = "1.3.0"
 
 # Audio : débit fixe du MP3 (192 kbit/s, bon compromis qualité / poids)
 DEBIT_AUDIO_KBPS = 192
@@ -340,6 +340,13 @@ def decouper_audio(fichier, destination, secondes):
 def version():
     # Version du moteur yt-dlp intégré, et version de l’appli (pour savoir si une mise à jour existe)
     return jsonify(ok=True, yt_dlp=yt_dlp.version.__version__, appli=APPLI_VERSION)
+
+
+@app.route("/api/quitter", methods=["POST"])
+def quitter():
+    # Arrête le serveur local après avoir répondu à la page (libère le fichier de l’exe)
+    threading.Timer(0.5, lambda: os._exit(0)).start()
+    return jsonify(ok=True, message="L’appli se ferme. Vous pouvez fermer cet onglet.")
 
 
 @app.route("/api/effacer-traces", methods=["POST"])

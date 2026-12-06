@@ -138,6 +138,9 @@
   #etat.succes { color: var(--vert-doux); }
   #etat.attente { color: var(--ambre); }
   [hidden] { display: none !important; }
+  .procedure-arret { margin-top: 14px; text-align: left; font-size: 0.9em; }
+  .procedure-arret summary { cursor: pointer; text-align: center; }
+  .procedure-arret p { margin: 8px 0; }
   .aide { font-size: 0.9em; opacity: 0.85; margin: 6px 0 0; }
   select { width: 100%; }
 
@@ -314,6 +317,17 @@
   <!-- Confidentialité : aucune donnée n’est collectée ni envoyée. Le bouton efface les traces laissées par yt-dlp. -->
   <footer>
     <button type="button" id="effacer" class="secondaire">Effacer les traces</button>
+    <button type="button" id="quitter" class="secondaire">Quitter l’appli</button>
+
+    <!-- Procédure pour arrêter complètement l’appli, puis la supprimer -->
+    <details class="procedure-arret">
+      <summary>Comment arrêter et supprimer l’appli ?</summary>
+      <p><strong>1. Quitter :</strong> cliquez sur « Quitter l’appli » ci-dessus, puis fermez la fenêtre noire s’il en reste une.</p>
+      <p><strong>2. Vérifier (Windows) :</strong> faites Ctrl + Maj + Échap pour ouvrir le Gestionnaire des tâches. Cherchez <strong>YT-DL-TR</strong> ou <strong>Python</strong>. Si vous le voyez, cliquez dessus, puis sur <strong>Fin de tâche</strong>.</p>
+      <p><strong>2. Vérifier (Mac) :</strong> ouvrez <strong>Applications → Utilitaires → Moniteur d’activité</strong>. Cherchez <strong>Python</strong> ou <strong>YT-DL-TR</strong>, sélectionnez-le, puis cliquez sur la croix <strong>✕</strong> en haut et choisissez <strong>Quitter</strong> (ou <strong>Forcer à quitter</strong>).</p>
+      <p><strong>3. Supprimer :</strong> effacez le dossier ou le fichier <strong>YT-DL-TR.exe</strong> (Windows), ou le dossier de l’appli (Mac), puis supprimez son raccourci du bureau.</p>
+      <p>Le bouton « Effacer les traces » supprime aussi le cache de yt-dlp.</p>
+    </details>
     <p class="liens-pied">Version de l’appli : <span id="version-appli">…</span> · Moteur yt-dlp : <span id="version-moteur">…</span></p>
     <p class="liens-pied"><a href="/apropos">À propos</a> · <a href="/donnees">Données</a> · <a href="/confidentialite">Confidentialité</a></p>
     Rédigé avec l’aide de l’IA Claude Haiku 5.5 (Anthropic).<br>
@@ -530,6 +544,18 @@
       afficher(resultat.message, 'succes');
     } catch (erreur) {
       afficher('Impossible d’effacer : serveur injoignable.', 'erreur');
+    }
+  });
+
+  // Arrête le serveur local (permet de supprimer ensuite le fichier de l’exe)
+  document.getElementById('quitter').addEventListener('click', async () => {
+    if (!confirm('Fermer l’appli ? Le téléchargement en cours sera interrompu.')) return;
+    try {
+      const reponse = await fetch('/api/quitter', { method: 'POST' });
+      const resultat = await reponse.json();
+      document.body.innerHTML = '<main style="padding:40px;text-align:center"><p>' + resultat.message + '</p></main>';
+    } catch (erreur) {
+      afficher('Impossible de quitter : l’appli est peut-être déjà fermée.', 'erreur');
     }
   });
 

@@ -105,7 +105,7 @@ Retéléchargez le ZIP et remplacez les fichiers, puis relancez **Installer.bat*
 
 YT-DL-TR ne s’installe pas au sens classique : c’est un seul fichier. Pour tout supprimer :
 
-1. **Fermez le programme** : fermez la fenêtre noire (ou Ctrl + C).
+1. **Fermez le programme** : cliquez sur **Quitter l’appli** en bas de la page, puis fermez la fenêtre noire s’il en reste une (ou Ctrl + C). Si le fichier reste bloqué, la page **Comment arrêter et supprimer l’appli ?** (en bas) explique comment forcer l’arrêt sous Windows et sous Mac.
 2. **Effacez les traces** : cliquez sur **Effacer les traces** en bas de la page (ou ouvrez le bouton dans la page).
 3. **Supprimez le fichier** `YT-DL-TR.exe` (ou le dossier du code si vous utilisez la version Python).
 4. **Supprimez le raccourci** sur le Bureau, s’il existe (clic droit, **Supprimer**).
