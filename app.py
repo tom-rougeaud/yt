@@ -22,6 +22,7 @@
 # =============================================================================
 
 import glob
+import re
 import os
 import shutil
 import string
@@ -56,11 +57,26 @@ DECOUPES_SECONDES = {"10": 600, "30": 1800, "60": 3600}
 POIDS_MAX_OCTETS = 100 * 1000 * 1000
 
 
-def duree_par_poids():
-    # Durée maximale d’un tronçon pour rester sous 100 Mo à 192 kbit/s,
-    # avec une marge de 5 %, et plafonnée à 1 h (limite des cartes Yoto)
-    secondes = POIDS_MAX_OCTETS * 8 / (DEBIT_AUDIO_KBPS * 1000)
-    return min(3600, int(secondes * 0.95))
+def duree_par_poids(fichier):
+    # Durée maximale d’un tronçon pour rester sous 100 Mo, calculée à partir du
+    # débit réel du fichier (taille × 8 ÷ durée), avec une marge de 5 %, plafonnée à 1 h
+    duree = duree_audio(fichier)
+    if not duree:
+        raise RuntimeError("durée du fichier audio illisible")
+    debit_reel = os.path.getsize(fichier) * 8 / duree  # bit/s
+    secondes = POIDS_MAX_OCTETS * 8 / debit_reel
+    return max(1, min(3600, int(secondes * 0.95)))
+
+
+def duree_audio(fichier):
+    # Lit la durée (en secondes) affichée par FFmpeg : « Duration: 00:01:30.50 »
+    sortie = subprocess.run([executable_ffmpeg(), "-hide_banner", "-i", fichier],
+                            capture_output=True, text=True).stderr
+    correspondance = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", sortie)
+    if not correspondance:
+        return 0
+    h, m, s = correspondance.groups()
+    return int(h) * 3600 + int(m) * 60 + float(s)
 
 
 @app.before_request
@@ -270,10 +286,15 @@ def telecharger():
         fichiers = glob.glob(os.path.join(dossier_travail, "*.mp3"))
         if not fichiers:
             raise RuntimeError("aucun fichier MP3 n’a été produit")
-        secondes = duree_par_poids() if decoupe == "poids" else DECOUPES_SECONDES[decoupe]
+        secondes = duree_par_poids(fichiers[0]) if decoupe == "poids" else DECOUPES_SECONDES[decoupe]
         titre = os.path.splitext(os.path.basename(fichiers[0]))[0]
         destination = dossier_sans_doublon(os.path.join(dossier, titre))
         nombre = decouper_audio(fichiers[0], destination, secondes)
+        # Contrôle réel : aucun tronçon ne doit dépasser 100 Mo
+        trop_lourds = [f for f in glob.glob(os.path.join(destination, "partie-*.mp3"))
+                       if os.path.getsize(f) > POIDS_MAX_OCTETS]
+        if trop_lourds:
+            raise RuntimeError(f"{len(trop_lourds)} tronçon(s) dépassent 100 Mo ; choisissez 30 min")
     except Exception as erreur:
         return jsonify(ok=False, message=f"Échec du téléchargement : {erreur}"), 500
     finally:
