@@ -3,6 +3,8 @@
 > **Vous ne voulez rien installer ?** [➡️ Télécharger YT-DL-TR.exe](https://github.com/tom-rougeaud/yt/releases/download/exe-latest/YT-DL-TR.exe) puis suivez le guide [exe/README.md](exe/README.md).
 
 Petite appli pour télécharger l’audio (MP3) ou la vidéo (MP4) d’un lien, dans le dossier de votre choix.
+
+YT-DL-TR est une **interface simplifiée** pour yt-dlp. yt-dlp est un outil puissant, mais il s’utilise dans une fenêtre de commandes, avec des options à retenir. YT-DL-TR en est l’intermédiaire : vous collez un lien, vous choisissez Audio ou Vidéo, vous choisissez un dossier, et l’appli fait le reste. YT-DL-TR n’est pas une copie de yt-dlp : il l’appelle tel quel, sans en modifier le code.
 Elle tourne **sur votre ordinateur uniquement** : rien n’est envoyé ailleurs.
 
 GitHub ne peut pas faire tourner l’appli. Il sert seulement à stocker les fichiers. Il faut donc les copier sur votre PC une fois.
