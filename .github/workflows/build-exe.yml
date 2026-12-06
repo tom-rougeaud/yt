@@ -38,8 +38,8 @@ jobs:
 
       - name: Compiler l’exe
         run: >
-          pyinstaller --onefile --noconsole --name YT-DL-TR --icon icone.ico
-          --add-data "index.html;." --add-data "icone-192.png;." --add-data "icone-512.png;."
+          pyinstaller --onefile --name YT-DL-TR --icon icone.ico
+          --add-data "index.html;." --add-data "apropos.html;." --add-data "donnees.html;." --add-data "confidentialite.html;." --add-data "icone-192.png;." --add-data "icone-512.png;."
           --add-binary "ffmpeg.exe;." app.py
 
       - name: Calculer l’empreinte SHA-256

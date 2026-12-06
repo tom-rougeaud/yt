@@ -64,6 +64,22 @@ def accueil():
     return send_from_directory(DOSSIER_APP, "index.html")
 
 
+@app.route("/apropos")
+def page_apropos():
+    # Pages d’information : à propos, données, confidentialité
+    return send_from_directory(DOSSIER_APP, "apropos.html")
+
+
+@app.route("/donnees")
+def page_donnees():
+    return send_from_directory(DOSSIER_APP, "donnees.html")
+
+
+@app.route("/confidentialite")
+def page_confidentialite():
+    return send_from_directory(DOSSIER_APP, "confidentialite.html")
+
+
 @app.route("/manifest.json")
 def manifeste():
     # Fiche d’installation de l’appli sur l’écran d’accueil (PWA)

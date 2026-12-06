@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<!--
+  Page d’information : Données
+  Rédigé avec l’aide de l’IA Claude Haiku 5.5 (Anthropic).
+  Aucune ressource externe.
+-->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Données : YT-DL-TR</title>
+<style>
+  :root { --nuit:#1d1f3b; --prune:#3a2b4f; --texte:#f2f0f7; --doux:#b9b6cc; --sarcelle:#3fa6a0; --bord:rgba(255,255,255,.14); }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color:var(--texte);
+         background: linear-gradient(160deg, var(--nuit) 0%, var(--prune) 100%); min-height:100vh; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 48px; line-height: 1.6; }
+  h1 { font-size: 1.7rem; margin-bottom: 4px; }
+  h2 { font-size: 1.2rem; margin-top: 28px; color: var(--sarcelle); }
+  h3 { font-size: 1rem; margin-top: 18px; }
+  a { color: #9cd6d2; }
+  code { background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 6px; font-size: .92em; }
+  .carte { background: rgba(255,255,255,.07); border: 1px solid var(--bord); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .retour { display:inline-block; margin-bottom: 14px; }
+  nav { display:flex; flex-wrap:wrap; gap:10px; margin: 14px 0 6px; font-size: .95rem; }
+  nav a { text-decoration:none; border:1px solid var(--bord); border-radius: 999px; padding: 4px 12px; }
+  table { width:100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align:left; padding: 8px 6px; border-bottom: 1px solid var(--bord); vertical-align: top; }
+  th { color: var(--sarcelle); }
+</style>
+</head>
+<body>
+<main>
+<nav>
+  <a href="/">← Retour à l’appli</a>
+  <a href="/apropos">À propos</a>
+  <a href="/donnees">Données</a>
+  <a href="/confidentialite">Confidentialité</a>
+</nav>
+<h1>Données</h1>
+
+<p>Cette page décrit <strong>tout</strong> ce que fait le site et l’appli avec vos données. Le principe : <strong>le traitement a lieu sur votre ordinateur</strong>, et l’auteur du logiciel ne reçoit rien.</p>
+
+<h2>Les données que vous saisissez</h2>
+<div class="carte">
+<table>
+  <tr><th>Donnée</th><th>Où elle va</th><th>Conservée ?</th></tr>
+  <tr><td>Le lien de la vidéo</td><td>Votre ordinateur, puis le site de la vidéo (pour le téléchargement)</td><td>Non, sauf dans le champ tant que la page est ouverte</td></tr>
+  <tr><td>Le format (Audio ou Vidéo)</td><td>Votre ordinateur uniquement</td><td>Non</td></tr>
+  <tr><td>Le dossier de destination</td><td>Votre ordinateur uniquement</td><td>Non, sauf le fichier téléchargé lui-même</td></tr>
+  <tr><td>Le nom d’un nouveau dossier</td><td>Votre ordinateur uniquement</td><td>Oui : le dossier est créé sur votre disque</td></tr>
+</table>
+</div>
+
+<h2>Les données de navigation dans vos dossiers</h2>
+<p>Pour afficher la liste des dossiers, le programme lit les noms des dossiers de votre ordinateur. Ces noms ne sont ni enregistrés, ni envoyés ailleurs.</p>
+
+<h2>Le téléchargement</h2>
+<p>Lorsque vous téléchargez, <strong>votre ordinateur</strong> contacte le site de la vidéo, comme le ferait votre navigateur. Ce site peut alors recevoir votre adresse IP et les informations habituelles de connexion. Le traitement de ces données relève de ce site. Consultez sa politique de confidentialité.</p>
+
+<h2>Ce qui est conservé</h2>
+<ul>
+  <li><strong>Sur votre ordinateur :</strong> uniquement les fichiers que vous téléchargez, et les dossiers que vous créez.</li>
+  <li><strong>Dans le navigateur :</strong> rien, sauf si vous installez l’appli sur l’écran d’accueil. L’appli n’utilise ni cookies, ni stockage local pour vos données.</li>
+  <li><strong>Dans le terminal :</strong> la fenêtre du programme affiche les requêtes du serveur (adresse demandée, code de réponse). Elle n’affiche pas le contenu de vos saisies. Elle se ferme avec le programme.</li>
+  <li><strong>Cache yt-dlp :</strong> désactivé. Une éventuelle ancienne copie peut être supprimée avec le bouton <em>Effacer les traces</em>.</li>
+</ul>
+
+<h2>Ce qui est envoyé à l’extérieur</h2>
+<ul>
+  <li><strong>Vers le site de la vidéo :</strong> uniquement le lien demandé, lors du téléchargement.</li>
+  <li><strong>Vers l’auteur du logiciel :</strong> rien.</li>
+  <li><strong>Vers un autre service :</strong> rien. La page ne charge aucune ressource externe.</li>
+</ul>
+
+<h2>Durée de conservation</h2>
+<p>Le programme ne conserve aucune donnée au-delà de la session en cours. Les fichiers téléchargés restent là où vous les avez enregistrés, jusqu’à ce que vous les supprimiez.</p>
+
+<h2>Effacer vos données</h2>
+<p>Voir la section « Désinstaller et effacer vos données » du README. En résumé : fermez le programme, cliquez sur <em>Effacer les traces</em>, supprimez le fichier et les fichiers téléchargés.</p>
+
+</main>
+</body>
+</html>

@@ -101,6 +101,14 @@ YT-DL-TR ne s’installe pas au sens classique : c’est un seul fichier. Pour t
 
 **Ce qui est conservé** : rien, sauf les fichiers que vous avez téléchargés vous-même. Le programme ne stocke ni compte, ni historique, ni donnée personnelle, et n’envoie rien à l’extérieur. Pour un droit à l’effacement, il suffit donc de suivre les étapes ci-dessus.
 
+## Transparence
+
+- [À propos](http://127.0.0.1:5000/apropos) : fonctionnement simple, puis technique.
+- [Données](http://127.0.0.1:5000/donnees) : tout ce que le site fait avec vos données.
+- [Confidentialité](http://127.0.0.1:5000/confidentialite) : politique au sens du RGPD.
+
+Ces liens fonctionnent lorsque l’appli tourne sur votre ordinateur. Les mêmes pages sont aussi accessibles depuis le pied de page de l’appli.
+
 ## Licences et attributions
 
 - **yt-dlp** : distribué sous [The Unlicense](https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE), une dédicace au domaine public. Le projet est téléchargé séparément à l’installation.

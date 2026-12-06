@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<!--
+  Page d’information : À propos
+  Rédigé avec l’aide de l’IA Claude Haiku 5.5 (Anthropic).
+  Aucune ressource externe.
+-->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>À propos : YT-DL-TR</title>
+<style>
+  :root { --nuit:#1d1f3b; --prune:#3a2b4f; --texte:#f2f0f7; --doux:#b9b6cc; --sarcelle:#3fa6a0; --bord:rgba(255,255,255,.14); }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color:var(--texte);
+         background: linear-gradient(160deg, var(--nuit) 0%, var(--prune) 100%); min-height:100vh; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 48px; line-height: 1.6; }
+  h1 { font-size: 1.7rem; margin-bottom: 4px; }
+  h2 { font-size: 1.2rem; margin-top: 28px; color: var(--sarcelle); }
+  h3 { font-size: 1rem; margin-top: 18px; }
+  a { color: #9cd6d2; }
+  code { background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 6px; font-size: .92em; }
+  .carte { background: rgba(255,255,255,.07); border: 1px solid var(--bord); border-radius: 16px; padding: 16px 18px; margin: 14px 0; }
+  .retour { display:inline-block; margin-bottom: 14px; }
+  nav { display:flex; flex-wrap:wrap; gap:10px; margin: 14px 0 6px; font-size: .95rem; }
+  nav a { text-decoration:none; border:1px solid var(--bord); border-radius: 999px; padding: 4px 12px; }
+  table { width:100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align:left; padding: 8px 6px; border-bottom: 1px solid var(--bord); vertical-align: top; }
+  th { color: var(--sarcelle); }
+</style>
+</head>
+<body>
+<main>
+<nav>
+  <a href="/">← Retour à l’appli</a>
+  <a href="/apropos">À propos</a>
+  <a href="/donnees">Données</a>
+  <a href="/confidentialite">Confidentialité</a>
+</nav>
+<h1>À propos</h1>
+
+<p>YT-DL-TR est un outil qui télécharge l’audio (MP3) ou la vidéo (MP4) d’un lien, dans un dossier de votre choix. Il tourne <strong>sur votre ordinateur</strong>.</p>
+
+<h2>Fonctionnement simple</h2>
+<div class="carte">
+<ol>
+  <li>Vous collez le lien d’une vidéo ou d’un son.</li>
+  <li>Vous choisissez <strong>Audio</strong> ou <strong>Vidéo</strong>.</li>
+  <li>Vous choisissez le dossier où enregistrer le fichier.</li>
+  <li>Le programme télécharge le fichier et l’enregistre dans ce dossier.</li>
+</ol>
+<p>Rien n’est envoyé à l’auteur de ce logiciel. Il n’y a ni compte, ni inscription, ni publicité.</p>
+</div>
+
+<h2>Fonctionnement technique</h2>
+<div class="carte">
+<ul>
+  <li><strong>Serveur local :</strong> un petit serveur Python (Flask) écoute uniquement sur <code>127.0.0.1</code>, c’est-à-dire votre ordinateur. Il n’est pas accessible depuis le réseau.</li>
+  <li><strong>Page web :</strong> le fichier <code>index.html</code> est servi par ce serveur. Il ne charge aucune ressource externe (pas de CDN, de police distante ni de traceur).</li>
+  <li><strong>Téléchargement :</strong> la bibliothèque <a href="https://github.com/yt-dlp/yt-dlp" target="_blank" rel="noopener">yt-dlp</a> interroge le site de la vidéo directement depuis votre ordinateur.</li>
+  <li><strong>Conversion :</strong> <a href="https://ffmpeg.org" target="_blank" rel="noopener">FFmpeg</a> convertit le son en MP3 et fusionne la vidéo et le son en MP4. Il tourne en local.</li>
+  <li><strong>Exécutable :</strong> la version <code>.exe</code> regroupe Python, les bibliothèques et FFmpeg. Elle se décompresse dans un dossier temporaire, supprimé à la fermeture.</li>
+  <li><strong>Cache :</strong> le cache de yt-dlp est désactivé. Le programme ne garde pas de copie des métadonnées des sites.</li>
+  <li><strong>Code source :</strong> public sur GitHub. La version <code>.exe</code> est compilée automatiquement à partir de ce code.</li>
+</ul>
+</div>
+
+<h2>Comment le code a été écrit</h2>
+<p>Le code a été rédigé avec l’aide de l’IA <strong>Claude Haiku 5.5</strong> (Anthropic). Les choix, les tests et la publication ont été faits par la personne qui maintient le dépôt. Le code n’a pas été audité par un tiers.</p>
+
+<h2>Limites</h2>
+<ul>
+  <li>Le logiciel est fourni sans garantie.</li>
+  <li>Il ne fonctionne que si le site de la vidéo reste accessible et que yt-dlp est à jour.</li>
+  <li>La version <code>.exe</code> n’est pas signée numériquement : Windows peut afficher un avertissement.</li>
+</ul>
+
+</main>
+</body>
+</html>
