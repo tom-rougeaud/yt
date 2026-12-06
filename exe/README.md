@@ -37,6 +37,19 @@ Le code du programme est public et visible sur la page principale de ce dépôt.
 - **La page ne s’ouvre pas** : relancez YT-DL-TR.exe, puis ouvrez `http://127.0.0.1:5000` dans votre navigateur.
 - **Le téléchargement échoue** : mettez à jour le programme en téléchargeant la dernière version par le lien ci-dessus.
 
+## Désinstaller et effacer vos données (droit à l’effacement)
+
+YT-DL-TR ne s’installe pas au sens classique : c’est un seul fichier. Pour tout supprimer :
+
+1. **Fermez le programme** : fermez la fenêtre noire (ou Ctrl + C).
+2. **Effacez les traces** : cliquez sur **Effacer les traces** en bas de la page (ou ouvrez le bouton dans la page).
+3. **Supprimez le fichier** `YT-DL-TR.exe` (ou le dossier du code si vous utilisez la version Python).
+4. **Supprimez le raccourci** sur le Bureau, s’il existe (clic droit, **Supprimer**).
+5. **Retirez l’appli du navigateur** si vous l’avez installée : dans Chrome ou Edge, menu **⋮**, puis **Applications**, puis **Désinstaller**.
+6. **Supprimez les fichiers téléchargés** dans vos dossiers : ils ne sont pas gérés par le programme, il faut les effacer vous-même.
+
+**Ce qui est conservé** : rien, sauf les fichiers que vous avez téléchargés vous-même. Le programme ne stocke ni compte, ni historique, ni donnée personnelle, et n’envoie rien à l’extérieur. Pour un droit à l’effacement, il suffit donc de suivre les étapes ci-dessus.
+
 ## À savoir
 
 - Respectez le droit d’auteur. Ne téléchargez que des contenus libres de droits ou dont l’auteur autorise la copie.

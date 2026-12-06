@@ -294,7 +294,9 @@
 
   <div id="etat" role="status" aria-live="polite"></div>
 
+  <!-- Confidentialité : aucune donnée n’est collectée ni envoyée. Le bouton efface les traces laissées par yt-dlp. -->
   <footer>
+    <button type="button" id="effacer" class="secondaire">Effacer les traces</button>
     Rédigé avec l’aide de l’IA Claude Haiku 5.5 (Anthropic).<br>
     Logiciel non signé : l’avertissement Windows est normal, son code est public. Outil destiné à un usage personnel. Ne téléchargez que des contenus libres de droits ou dont l’auteur autorise la copie. Utilise yt-dlp (The Unlicense).
   </footer>
@@ -477,6 +479,17 @@
       afficher('Impossible de joindre le serveur. Vérifiez que app.py tourne bien.', 'erreur');
     } finally {
       bouton.disabled = false;
+    }
+  });
+
+  // Efface les traces laissées par yt-dlp (cache éventuel)
+  document.getElementById('effacer').addEventListener('click', async () => {
+    try {
+      const reponse = await fetch('/api/effacer-traces', { method: 'POST' });
+      const resultat = await reponse.json();
+      afficher(resultat.message, 'succes');
+    } catch (erreur) {
+      afficher('Impossible d’effacer : serveur injoignable.', 'erreur');
     }
   });
 

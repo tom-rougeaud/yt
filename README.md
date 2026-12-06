@@ -88,6 +88,19 @@ Retéléchargez le ZIP et remplacez les fichiers, puis relancez **Installer.bat*
 | `index.html` | Page web (tout est intégré, aucune ressource externe) |
 | `icone.ico`, `icone-*.png` | Icône du Bureau, de l’onglet et de l’écran d’accueil |
 
+## Désinstaller et effacer vos données
+
+YT-DL-TR ne s’installe pas au sens classique : c’est un seul fichier. Pour tout supprimer :
+
+1. **Fermez le programme** : fermez la fenêtre noire (ou Ctrl + C).
+2. **Effacez les traces** : cliquez sur **Effacer les traces** en bas de la page (ou ouvrez le bouton dans la page).
+3. **Supprimez le fichier** `YT-DL-TR.exe` (ou le dossier du code si vous utilisez la version Python).
+4. **Supprimez le raccourci** sur le Bureau, s’il existe (clic droit, **Supprimer**).
+5. **Retirez l’appli du navigateur** si vous l’avez installée : dans Chrome ou Edge, menu **⋮**, puis **Applications**, puis **Désinstaller**.
+6. **Supprimez les fichiers téléchargés** dans vos dossiers : ils ne sont pas gérés par le programme, il faut les effacer vous-même.
+
+**Ce qui est conservé** : rien, sauf les fichiers que vous avez téléchargés vous-même. Le programme ne stocke ni compte, ni historique, ni donnée personnelle, et n’envoie rien à l’extérieur. Pour un droit à l’effacement, il suffit donc de suivre les étapes ci-dessus.
+
 ## Licences et attributions
 
 - **yt-dlp** : distribué sous [The Unlicense](https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE), une dédicace au domaine public. Le projet est téléchargé séparément à l’installation.

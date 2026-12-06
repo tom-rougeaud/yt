@@ -195,6 +195,8 @@ def telecharger():
 
     # Options yt-dlp selon le mode
     options = {
+        # Pas de cache yt-dlp : rien n’est conservé sur le PC après le téléchargement
+        "cachedir": False,
         # Le % du chemin est doublé pour ne pas être lu comme un modèle yt-dlp
         "outtmpl": os.path.join(dossier.replace("%", "%%"), "%(title)s.%(ext)s"),
         "ffmpeg_location": CHEMIN_FFMPEG,
@@ -218,6 +220,15 @@ def telecharger():
         return jsonify(ok=False, message=f"Échec du téléchargement : {erreur}"), 500
 
     return jsonify(ok=True, message=f"Terminé ! Fichier enregistré dans {dossier}")
+
+
+@app.route("/api/effacer-traces", methods=["POST"])
+def effacer_traces():
+    # Supprime le cache éventuel laissé par d’anciennes versions de yt-dlp
+    dossier_cache = os.path.join(os.path.expanduser(os.getenv("XDG_CACHE_HOME", "~/.cache")), "yt-dlp")
+    if os.path.isdir(dossier_cache):
+        shutil.rmtree(dossier_cache, ignore_errors=True)
+    return jsonify(ok=True, message="Traces effacées. Les fichiers téléchargés restent dans leur dossier.")
 
 
 def ouvrir_navigateur():
