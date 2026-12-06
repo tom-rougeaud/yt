@@ -143,6 +143,10 @@
   .procedure-arret p { margin: 8px 0; }
   .aide { font-size: 0.9em; opacity: 0.85; margin: 6px 0 0; }
   select { width: 100%; }
+  .ligne-troncon { display: flex; gap: 6px; margin-top: 8px; }
+  .ligne-troncon input { flex: 1; min-width: 0; }
+  .ligne-troncon .supprimer { flex: 0 0 auto; padding: 0 12px; }
+  #bloc-perso { margin-top: 10px; }
 
   /* Fenêtre de choix du dossier */
   .voile {
@@ -296,17 +300,26 @@
     </div>
 
     <!-- Découpage en tronçons : visible seulement pour l’audio -->
-    <div class="bloc" id="bloc-decoupe" hidden>
+    <!-- Découpage (option) : audio ou vidéo -->
+    <div class="bloc" id="bloc-decoupe">
       <label class="titre"><input type="checkbox" id="decouper"> Découper en tronçons (option)</label>
       <div class="ligne-dossier">
         <select id="taille" disabled aria-label="Taille des tronçons">
-          <option value="10">10 minutes</option>
-          <option value="30">30 minutes</option>
-          <option value="60" selected>1 heure (recommandé)</option>
-          <option value="poids">Par poids (≤ 100 Mo)</option>
+          <option value="10">Tronçons de 10 minutes</option>
+          <option value="30">Tronçons de 30 minutes</option>
+          <option value="60" selected>Tronçons de 1 heure (recommandé)</option>
+          <option value="poids">Tronçons par poids (≤ 100 Mo)</option>
+          <option value="perso">Tronçons personnalisés (je choisis les débuts et fins)</option>
         </select>
       </div>
-      <p class="aide">Qualité MP3 à <strong>192 kbit/s</strong>. Chaque tronçon est enregistré dans un dossier au nom du titre.</p>
+      <p class="aide">Audio : MP3 à <strong>192 kbit/s</strong>. Vidéo : MP4, coupe exacte à la seconde (plus lent). Chaque tronçon est enregistré dans un dossier au nom du titre.</p>
+
+      <!-- Tronçons personnalisés : une ligne par tronçon -->
+      <div id="bloc-perso" hidden>
+        <div id="liste-troncons"></div>
+        <button type="button" id="ajouter-troncon" class="secondaire">+ Ajouter un tronçon</button>
+        <p class="aide">Écrivez le début et la fin au format <strong>hh:mm:ss</strong>, par exemple 00:31:20. Le nom est facultatif (sinon : partie-001, partie-002…).</p>
+      </div>
     </div>
 
     <button type="submit" id="bouton" class="bouton-principal">Télécharger</button>
@@ -484,11 +497,29 @@
   const blocDecoupe = document.getElementById('bloc-decoupe');
   const caseDecoupe = document.getElementById('decouper');
   const choixTaille = document.getElementById('taille');
+  const blocPerso = document.getElementById('bloc-perso');
+  const listeTroncons = document.getElementById('liste-troncons');
   function majDecoupe() {
-    const audio = document.getElementById('mode-audio').checked;
-    blocDecoupe.hidden = !audio;
+    // Le découpage s’applique à l’audio comme à la vidéo
     choixTaille.disabled = !caseDecoupe.checked;
+    blocPerso.hidden = !(caseDecoupe.checked && choixTaille.value === 'perso');
   }
+  choixTaille.addEventListener('change', majDecoupe);
+
+  // Ajoute une ligne « début / fin / nom » pour un tronçon personnalisé
+  function ajouterLigneTroncon() {
+    const ligne = document.createElement('div');
+    ligne.className = 'ligne-troncon';
+    ligne.innerHTML =
+      '<input type="text" class="debut" placeholder="Début 00:00:00" aria-label="Début du tronçon" autocomplete="off">' +
+      '<input type="text" class="fin" placeholder="Fin 00:31:20" aria-label="Fin du tronçon" autocomplete="off">' +
+      '<input type="text" class="nom" placeholder="Nom (facultatif)" aria-label="Nom du fichier" autocomplete="off">' +
+      '<button type="button" class="secondaire supprimer" aria-label="Supprimer ce tronçon">✕</button>';
+    ligne.querySelector('.supprimer').addEventListener('click', () => ligne.remove());
+    listeTroncons.appendChild(ligne);
+  }
+  document.getElementById('ajouter-troncon').addEventListener('click', ajouterLigneTroncon);
+  ajouterLigneTroncon();
   document.querySelectorAll('input[name="mode"]').forEach((radio) => radio.addEventListener('change', majDecoupe));
   caseDecoupe.addEventListener('change', majDecoupe);
   majDecoupe();
@@ -506,6 +537,15 @@
       return;
     }
 
+    if (caseDecoupe.checked && choixTaille.value === 'perso') {
+      const lignes = listeTroncons.querySelectorAll('.ligne-troncon');
+      const complets = Array.from(lignes).filter((l) => l.querySelector('.debut').value.trim() && l.querySelector('.fin').value.trim());
+      if (complets.length === 0) {
+        afficher('Ajoutez au moins un tronçon avec son début et sa fin.', 'erreur');
+        return;
+      }
+    }
+
     bouton.disabled = true;
     afficher('Téléchargement en cours… ça peut prendre un moment.', 'attente');
 
@@ -518,7 +558,13 @@
           mode: modeChoisi.value,
           dossier: champDossier.value,
           // Découpage seulement si l’audio est choisi et la case cochée
-          decoupe: (modeChoisi.value === 'audio' && caseDecoupe.checked) ? choixTaille.value : ''
+          decoupe: caseDecoupe.checked ? choixTaille.value : '',
+          // Liste des tronçons personnalisés (ignorée si un autre découpage est choisi)
+          troncons: Array.from(listeTroncons.querySelectorAll('.ligne-troncon')).map((ligne) => ({
+            debut: ligne.querySelector('.debut').value.trim(),
+            fin: ligne.querySelector('.fin').value.trim(),
+            nom: ligne.querySelector('.nom').value.trim()
+          }))
         })
       });
       const resultat = await reponse.json();

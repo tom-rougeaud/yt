@@ -47,7 +47,7 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
-APPLI_VERSION = "1.3.0"
+APPLI_VERSION = "1.4.0"
 
 # Audio : débit fixe du MP3 (192 kbit/s, bon compromis qualité / poids)
 DEBIT_AUDIO_KBPS = 192
@@ -222,12 +222,12 @@ def creer_dossier():
 
 @app.route("/telecharger", methods=["POST"])
 def telecharger():
-    # Reçoit le lien, le mode (audio ou vidéo) et le dossier de destination
+    # Reçoit le lien, le mode (audio ou vidéo), le dossier et le découpage éventuel
     donnees = request.get_json(silent=True) or {}
     lien = (donnees.get("lien") or "").strip()
     mode = donnees.get("mode", "video")
     dossier = (donnees.get("dossier") or "").strip()
-    # Découpage audio : "" (aucun), "10", "30", "60" (minutes) ou "poids" (≤ 100 Mo)
+    # Découpage : "" (aucun), "10", "30", "60" (minutes), "poids" (≤ 100 Mo) ou "perso" (tronçons choisis)
     decoupe = (donnees.get("decoupe") or "").strip()
 
     # Contrôles avant de lancer le téléchargement
@@ -235,13 +235,16 @@ def telecharger():
         return jsonify(ok=False, message="Le lien doit commencer par http:// ou https://"), 400
     if mode not in ("audio", "video"):
         return jsonify(ok=False, message="Mode inconnu."), 400
-    if decoupe not in ("", "10", "30", "60", "poids"):
+    if decoupe not in ("", "10", "30", "60", "poids", "perso"):
         return jsonify(ok=False, message="Taille de découpage inconnue."), 400
-    if decoupe and mode != "audio":
-        return jsonify(ok=False, message="Le découpage ne concerne que l’audio."), 400
+    troncons = []
+    if decoupe == "perso":
+        troncons, erreur_troncons = parser_troncons(donnees.get("troncons"))
+        if erreur_troncons:
+            return jsonify(ok=False, message=erreur_troncons), 400
     if not dossier or not os.path.isabs(dossier):
         return jsonify(ok=False, message="Choisissez un dossier de destination."), 400
-    # FFmpeg est requis (conversion MP3 et fusion audio/vidéo)
+    # FFmpeg est requis (conversion MP3, fusion audio/vidéo et découpage)
     if not CHEMIN_FFMPEG:
         return jsonify(ok=False, message="FFmpeg est introuvable. Double-cliquez sur Installer.bat, puis relancez Lancer.bat."), 400
     try:
@@ -282,19 +285,26 @@ def telecharger():
         if not decoupe:
             return jsonify(ok=True, message=f"Terminé ! Fichier enregistré dans {dossier}")
 
-        # Découpage : le MP3 complet est coupé en tronçons, sans nouvel encodage
-        fichiers = glob.glob(os.path.join(dossier_travail, "*.mp3"))
+        # Découpage : le fichier complet est coupé en tronçons
+        extension = ".mp3" if mode == "audio" else ".mp4"
+        fichiers = glob.glob(os.path.join(dossier_travail, "*" + extension))
         if not fichiers:
-            raise RuntimeError("aucun fichier MP3 n’a été produit")
-        secondes = duree_par_poids(fichiers[0]) if decoupe == "poids" else DECOUPES_SECONDES[decoupe]
-        titre = os.path.splitext(os.path.basename(fichiers[0]))[0]
+            raise RuntimeError("aucun fichier " + extension + " n’a été produit")
+        source = fichiers[0]
+        titre = os.path.splitext(os.path.basename(source))[0]
         destination = dossier_sans_doublon(os.path.join(dossier, titre))
-        nombre = decouper_audio(fichiers[0], destination, secondes)
-        # Contrôle réel : aucun tronçon ne doit dépasser 100 Mo
-        trop_lourds = [f for f in glob.glob(os.path.join(destination, "partie-*.mp3"))
-                       if os.path.getsize(f) > POIDS_MAX_OCTETS]
-        if trop_lourds:
-            raise RuntimeError(f"{len(trop_lourds)} tronçon(s) dépassent 100 Mo ; choisissez 30 min")
+
+        if decoupe == "perso":
+            nombre = decouper_personnalise(source, destination, troncons, extension)
+        else:
+            secondes = duree_par_poids(source) if decoupe == "poids" else DECOUPES_SECONDES[decoupe]
+            nombre = decouper_fixe(source, destination, secondes, extension)
+            if decoupe == "poids":
+                # Contrôle réel : aucun tronçon ne doit dépasser 100 Mo
+                trop_lourds = [f for f in glob.glob(os.path.join(destination, "partie-*" + extension))
+                               if os.path.getsize(f) > POIDS_MAX_OCTETS]
+                if trop_lourds:
+                    raise RuntimeError(f"{len(trop_lourds)} tronçon(s) dépassent 100 Mo ; choisissez 30 min")
     except Exception as erreur:
         return jsonify(ok=False, message=f"Échec du téléchargement : {erreur}"), 500
     finally:
@@ -303,6 +313,53 @@ def telecharger():
             shutil.rmtree(dossier_travail, ignore_errors=True)
 
     return jsonify(ok=True, message=f"Terminé ! {nombre} tronçon(s) enregistré(s) dans {destination}")
+
+
+def temps_en_secondes(texte):
+    # Convertit « hh:mm:ss » (ou « mm:ss ») en secondes ; renvoie None si le format est faux
+    morceaux = str(texte or "").strip().split(":")
+    if len(morceaux) not in (2, 3):
+        return None
+    try:
+        valeurs = [float(m) for m in morceaux]
+    except ValueError:
+        return None
+    if any(v < 0 for v in valeurs) or any(v >= 60 for v in valeurs[1:]):
+        return None
+    secondes = 0.0
+    for valeur in valeurs:
+        secondes = secondes * 60 + valeur
+    return secondes
+
+
+def nettoyer_nom(texte):
+    # Retire les caractères interdits dans un nom de fichier Windows ou Mac
+    interdits = '\\/:*?"<>|'
+    propre = "".join(c for c in str(texte or "") if c not in interdits and c.isprintable())
+    return propre.strip(" .")[:80]
+
+
+def parser_troncons(brut):
+    # Vérifie la liste des tronçons personnalisés envoyée par la page
+    if not isinstance(brut, list) or not brut:
+        return [], "Ajoutez au moins un tronçon."
+    resultat, noms_utilises = [], set()
+    for numero, troncon in enumerate(brut, 1):
+        debut = temps_en_secondes((troncon or {}).get("debut"))
+        fin = temps_en_secondes((troncon or {}).get("fin"))
+        if debut is None or fin is None:
+            return [], f"Tronçon {numero} : écrivez le début et la fin au format hh:mm:ss."
+        if fin <= debut:
+            return [], f"Tronçon {numero} : la fin doit être après le début."
+        nom = nettoyer_nom((troncon or {}).get("nom")) or f"partie-{numero:03d}"
+        # Deux tronçons ne peuvent pas porter le même nom
+        candidat, suffixe = nom, 2
+        while candidat.lower() in noms_utilises:
+            candidat = f"{nom} ({suffixe})"
+            suffixe += 1
+        noms_utilises.add(candidat.lower())
+        resultat.append((debut, fin, candidat))
+    return resultat, ""
 
 
 def executable_ffmpeg():
@@ -322,18 +379,41 @@ def dossier_sans_doublon(chemin):
     return candidat
 
 
-def decouper_audio(fichier, destination, secondes):
-    # Coupe le MP3 en tronçons de « secondes » chacun : partie-001.mp3, partie-002.mp3…
-    # « -c copy » recopie le son sans le réencoder : la qualité est conservée
+def decouper_fixe(fichier, destination, secondes, extension):
+    # Coupe le fichier en tronçons de « secondes » chacun : partie-001.mp3 (ou .mp4), partie-002…
+    # « -c copy » recopie sans réencoder : la qualité est conservée (coupe au plus près d’une image clé en vidéo)
     os.makedirs(destination, exist_ok=True)
-    modele = os.path.join(destination, "partie-%03d.mp3")
+    modele = os.path.join(destination, "partie-%03d" + extension)
     subprocess.run(
-        [executable_ffmpeg(), "-hide_banner", "-loglevel", "error",
+        [executable_ffmpeg(), "-y", "-hide_banner", "-loglevel", "error",
          "-i", fichier, "-f", "segment", "-segment_time", str(secondes),
          "-reset_timestamps", "1", "-segment_start_number", "1", "-c", "copy", modele],
         check=True,
     )
-    return len(glob.glob(os.path.join(destination, "partie-*.mp3")))
+    return len(glob.glob(os.path.join(destination, "partie-*" + extension)))
+
+
+def decouper_personnalise(fichier, destination, troncons, extension):
+    # Coupe le fichier aux débuts et fins choisis, un fichier par tronçon, avec le nom donné
+    duree = duree_audio(fichier)
+    if duree and any(fin > duree + 1 for _, fin, _ in troncons):
+        raise RuntimeError(f"un tronçon dépasse la fin du fichier (durée : {int(duree)} s)")
+    os.makedirs(destination, exist_ok=True)
+    for debut, fin, nom in troncons:
+        if extension == ".mp3":
+            codecs = ["-c", "copy"]
+        else:
+            # Vidéo : réencodage pour une coupe exacte à la seconde près
+            codecs = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                      "-c:a", "aac", "-b:a", f"{DEBIT_AUDIO_KBPS}k"]
+        subprocess.run(
+            [executable_ffmpeg(), "-y", "-hide_banner", "-loglevel", "error",
+             "-ss", f"{debut:.3f}", "-i", fichier, "-t", f"{fin - debut:.3f}"]
+            + codecs + [os.path.join(destination, nom + extension)],
+            check=True,
+        )
+    return len(troncons)
+
 
 
 @app.route("/api/version")

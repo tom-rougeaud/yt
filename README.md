@@ -11,13 +11,18 @@ Elle tourne **sur votre ordinateur uniquement** : rien n’est envoyé ailleurs.
 
 GitHub ne peut pas faire tourner l’appli. Il sert seulement à stocker les fichiers. Il faut donc les copier sur votre PC une fois.
 
-## Découpage audio en tronçons (option)
+## Découpage en tronçons (option, audio ou vidéo)
 
-En mode **Audio**, vous pouvez cocher **Découper en tronçons** puis choisir la taille : **10 min**, **30 min**, **1 heure** (recommandé) ou **par poids (≤ 100 Mo)**. Sans cette case, le fichier reste entier.
+Cochez **Découper en tronçons**, puis choisissez :
+- **Tronçons de 10 min, 30 min ou 1 heure** : découpe à intervalles réguliers.
+- **Tronçons par poids (≤ 100 Mo)** : durée calculée pour rester sous 100 Mo par tronçon.
+- **Tronçons personnalisés** : cliquez sur **+ Ajouter un tronçon**, puis écrivez le **début** et la **fin** au format `hh:mm:ss` (par exemple `00:31:20`). Donnez un **nom** facultatif. Sans nom, le fichier s’appelle `partie-001`, `partie-002`…
 
-- Le son est enregistré en **MP3 à 192 kbit/s**. Le découpage ne réencode pas le son : la qualité reste la même.
-- Les tronçons vont dans un dossier au nom du titre : `partie-001.mp3`, `partie-002.mp3`…
-- Vérifiez les limites de votre lecteur ou de votre support avant d’y copier les fichiers.
+Sans cette case, le fichier reste entier.
+
+- **Audio** : MP3 à 192 kbit/s. Le découpage ne réencode pas le son : la qualité reste la même.
+- **Vidéo** : MP4. Les tronçons personnalisés sont réencodés pour une coupe exacte à la seconde, ce qui est plus lent.
+- Les tronçons vont dans un dossier au nom du titre.
 
 ## Version portable (.exe), sans Python
 
