@@ -137,6 +137,9 @@
   #etat.erreur { color: var(--rouge-doux); }
   #etat.succes { color: var(--vert-doux); }
   #etat.attente { color: var(--ambre); }
+  [hidden] { display: none !important; }
+  .aide { font-size: 0.9em; opacity: 0.85; margin: 6px 0 0; }
+  select { width: 100%; }
 
   /* Fenêtre de choix du dossier */
   .voile {
@@ -287,6 +290,20 @@
         <input type="text" id="dossier" name="dossier" autocomplete="off" placeholder="Choisissez un dossier" readonly required>
         <button type="button" id="ouvrir-dossiers" class="secondaire">Parcourir</button>
       </div>
+    </div>
+
+    <!-- Découpage en tronçons : visible seulement pour l’audio -->
+    <div class="bloc" id="bloc-decoupe" hidden>
+      <label class="titre"><input type="checkbox" id="decouper"> Découper en tronçons (lecteur Yoto Mini)</label>
+      <div class="ligne-dossier">
+        <select id="taille" disabled aria-label="Taille des tronçons">
+          <option value="10">10 minutes</option>
+          <option value="30">30 minutes</option>
+          <option value="60" selected>1 heure (recommandé)</option>
+          <option value="poids">Par poids (≤ 100 Mo)</option>
+        </select>
+      </div>
+      <p class="aide">Qualité MP3 à <strong>192 kbit/s</strong>. Chaque tronçon est enregistré dans un dossier au nom du titre.</p>
     </div>
 
     <button type="submit" id="bouton" class="bouton-principal">Télécharger</button>
@@ -449,6 +466,19 @@
     }
   });
 
+  // Affiche le découpage seulement pour l’audio ; la taille n’est active que si la case est cochée
+  const blocDecoupe = document.getElementById('bloc-decoupe');
+  const caseDecoupe = document.getElementById('decouper');
+  const choixTaille = document.getElementById('taille');
+  function majDecoupe() {
+    const audio = document.getElementById('mode-audio').checked;
+    blocDecoupe.hidden = !audio;
+    choixTaille.disabled = !caseDecoupe.checked;
+  }
+  document.querySelectorAll('input[name="mode"]').forEach((radio) => radio.addEventListener('change', majDecoupe));
+  caseDecoupe.addEventListener('change', majDecoupe);
+  majDecoupe();
+
   // Envoi du formulaire au serveur local
   formulaire.addEventListener('submit', async (evenement) => {
     evenement.preventDefault();
@@ -472,7 +502,9 @@
         body: JSON.stringify({
           lien: document.getElementById('lien').value,
           mode: modeChoisi.value,
-          dossier: champDossier.value
+          dossier: champDossier.value,
+          // Découpage seulement si l’audio est choisi et la case cochée
+          decoupe: (modeChoisi.value === 'audio' && caseDecoupe.checked) ? choixTaille.value : ''
         })
       });
       const resultat = await reponse.json();

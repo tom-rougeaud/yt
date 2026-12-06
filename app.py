@@ -21,11 +21,14 @@
 # des sites. Ce logiciel n’est ni affilié ni approuvé par YouTube ni par Google.
 # =============================================================================
 
+import glob
 import os
 import shutil
 import string
+import subprocess
 import sys
 import threading
+import uuid
 import webbrowser
 
 from flask import Flask, Response, jsonify, request, send_from_directory
@@ -43,7 +46,21 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
-APPLI_VERSION = "1.1.0"
+APPLI_VERSION = "1.2.0"
+
+# Audio : débit fixe du MP3 (192 kbit/s, bon compromis qualité / poids)
+DEBIT_AUDIO_KBPS = 192
+# Découpage en tronçons : durée en secondes pour 10 min, 30 min et 1 h
+DECOUPES_SECONDES = {"10": 600, "30": 1800, "60": 3600}
+# Limite de poids par tronçon (100 Mo), utilisée par le découpage « par poids »
+POIDS_MAX_OCTETS = 100 * 1000 * 1000
+
+
+def duree_par_poids():
+    # Durée maximale d’un tronçon pour rester sous 100 Mo à 192 kbit/s,
+    # avec une marge de 5 %, et plafonnée à 1 h (limite des cartes Yoto)
+    secondes = POIDS_MAX_OCTETS * 8 / (DEBIT_AUDIO_KBPS * 1000)
+    return min(3600, int(secondes * 0.95))
 
 
 @app.before_request
@@ -194,12 +211,18 @@ def telecharger():
     lien = (donnees.get("lien") or "").strip()
     mode = donnees.get("mode", "video")
     dossier = (donnees.get("dossier") or "").strip()
+    # Découpage audio : "" (aucun), "10", "30", "60" (minutes) ou "poids" (≤ 100 Mo)
+    decoupe = (donnees.get("decoupe") or "").strip()
 
     # Contrôles avant de lancer le téléchargement
     if not lien.startswith(("http://", "https://")):
         return jsonify(ok=False, message="Le lien doit commencer par http:// ou https://"), 400
     if mode not in ("audio", "video"):
         return jsonify(ok=False, message="Mode inconnu."), 400
+    if decoupe not in ("", "10", "30", "60", "poids"):
+        return jsonify(ok=False, message="Taille de découpage inconnue."), 400
+    if decoupe and mode != "audio":
+        return jsonify(ok=False, message="Le découpage ne concerne que l’audio."), 400
     if not dossier or not os.path.isabs(dossier):
         return jsonify(ok=False, message="Choisissez un dossier de destination."), 400
     # FFmpeg est requis (conversion MP3 et fusion audio/vidéo)
@@ -210,21 +233,28 @@ def telecharger():
     except OSError as erreur:
         return jsonify(ok=False, message=f"Dossier inutilisable : {erreur}"), 400
 
+    # Avec découpage, le fichier complet est d’abord téléchargé dans un dossier temporaire
+    dossier_travail = os.path.join(dossier, "_tmp-" + uuid.uuid4().hex[:8]) if decoupe else dossier
+
     # Options yt-dlp selon le mode
     options = {
         # Pas de cache yt-dlp : rien n’est conservé sur le PC après le téléchargement
         "cachedir": False,
         # Le % du chemin est doublé pour ne pas être lu comme un modèle yt-dlp
-        "outtmpl": os.path.join(dossier.replace("%", "%%"), "%(title)s.%(ext)s"),
+        "outtmpl": os.path.join(dossier_travail.replace("%", "%%"), "%(title)s.%(ext)s"),
         "ffmpeg_location": CHEMIN_FFMPEG,
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
     }
     if mode == "audio":
-        # Son seul, converti en MP3 (FFmpeg requis)
+        # Son seul, converti en MP3 à 192 kbit/s (FFmpeg requis)
         options["format"] = "bestaudio/best"
-        options["postprocessors"] = [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3"}]
+        options["postprocessors"] = [{
+            "key": "FFmpegExtractAudio",
+            "preferredcodec": "mp3",
+            "preferredquality": str(DEBIT_AUDIO_KBPS),
+        }]
     else:
         # Meilleure vidéo et meilleur son, fusionnés en MP4 (FFmpeg requis)
         options["format"] = "bestvideo+bestaudio/best"
@@ -233,10 +263,56 @@ def telecharger():
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
             ydl.download([lien])
+        if not decoupe:
+            return jsonify(ok=True, message=f"Terminé ! Fichier enregistré dans {dossier}")
+
+        # Découpage : le MP3 complet est coupé en tronçons, sans nouvel encodage
+        fichiers = glob.glob(os.path.join(dossier_travail, "*.mp3"))
+        if not fichiers:
+            raise RuntimeError("aucun fichier MP3 n’a été produit")
+        secondes = duree_par_poids() if decoupe == "poids" else DECOUPES_SECONDES[decoupe]
+        titre = os.path.splitext(os.path.basename(fichiers[0]))[0]
+        destination = dossier_sans_doublon(os.path.join(dossier, titre))
+        nombre = decouper_audio(fichiers[0], destination, secondes)
     except Exception as erreur:
         return jsonify(ok=False, message=f"Échec du téléchargement : {erreur}"), 500
+    finally:
+        # Le fichier complet temporaire est supprimé dans tous les cas
+        if decoupe:
+            shutil.rmtree(dossier_travail, ignore_errors=True)
 
-    return jsonify(ok=True, message=f"Terminé ! Fichier enregistré dans {dossier}")
+    return jsonify(ok=True, message=f"Terminé ! {nombre} tronçon(s) enregistré(s) dans {destination}")
+
+
+def executable_ffmpeg():
+    # Chemin complet de ffmpeg : CHEMIN_FFMPEG est un dossier dans l’exe, ou le fichier trouvé dans le PATH
+    if os.path.isdir(CHEMIN_FFMPEG):
+        nom = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
+        return os.path.join(CHEMIN_FFMPEG, nom)
+    return CHEMIN_FFMPEG
+
+
+def dossier_sans_doublon(chemin):
+    # Évite d’écraser un dossier existant : ajoute « (2) », « (3)… » si besoin
+    candidat, numero = chemin, 2
+    while os.path.exists(candidat):
+        candidat = f"{chemin} ({numero})"
+        numero += 1
+    return candidat
+
+
+def decouper_audio(fichier, destination, secondes):
+    # Coupe le MP3 en tronçons de « secondes » chacun : partie-001.mp3, partie-002.mp3…
+    # « -c copy » recopie le son sans le réencoder : la qualité est conservée
+    os.makedirs(destination, exist_ok=True)
+    modele = os.path.join(destination, "partie-%03d.mp3")
+    subprocess.run(
+        [executable_ffmpeg(), "-hide_banner", "-loglevel", "error",
+         "-i", fichier, "-f", "segment", "-segment_time", str(secondes),
+         "-reset_timestamps", "1", "-segment_start_number", "1", "-c", "copy", modele],
+        check=True,
+    )
+    return len(glob.glob(os.path.join(destination, "partie-*.mp3")))
 
 
 @app.route("/api/version")
