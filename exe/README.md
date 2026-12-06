@@ -1,0 +1,43 @@
+# YT-DL-TR : téléchargement en un clic (Windows)
+
+Ce dossier explique comment installer **YT-DL-TR** sans rien configurer, sans Python.
+
+## 1. Télécharger
+
+**[➡️ Cliquez ici pour télécharger YT-DL-TR.exe](https://github.com/tom-rougeaud/yt/releases/download/exe-latest/YT-DL-TR.exe)**
+
+Le fichier (environ 77 Mo) arrive dans votre dossier **Téléchargements**.
+
+## 2. Ouvrir le programme
+
+1. Ouvrez le dossier **Téléchargements**.
+2. Double-cliquez sur **YT-DL-TR.exe**.
+3. Votre navigateur s’ouvre sur la page du téléchargeur.
+
+## 3. Si Windows affiche un avertissement
+
+Windows peut dire « Windows a protégé votre PC ». C’est normal pour un logiciel gratuit qui n’est pas signé par une entreprise. Pour continuer :
+
+1. Cliquez sur **Informations complémentaires**.
+2. Cliquez sur **Exécuter quand même**.
+
+Le code du programme est public et visible sur la page principale de ce dépôt.
+
+## 4. Utiliser le programme
+
+1. Collez le lien de la vidéo.
+2. Choisissez **Vidéo** ou **Audio**.
+3. Choisissez le dossier de destination, ou créez-en un.
+4. Cliquez sur **Télécharger**.
+
+**Ne fermez pas** la fenêtre noire qui s’ouvre avec le programme pendant l’utilisation.
+
+## Problème ?
+
+- **La page ne s’ouvre pas** : relancez YT-DL-TR.exe, puis ouvrez `http://127.0.0.1:5000` dans votre navigateur.
+- **Le téléchargement échoue** : mettez à jour le programme en téléchargeant la dernière version par le lien ci-dessus.
+
+## À savoir
+
+- Respectez le droit d’auteur. Ne téléchargez que des contenus libres de droits ou dont l’auteur autorise la copie.
+- Le programme fonctionne uniquement sur votre ordinateur. Rien n’est envoyé ailleurs.

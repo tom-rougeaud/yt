@@ -1,5 +1,7 @@
 # YT-DL-TR, téléchargeur audio et vidéo
 
+> **Vous ne voulez rien installer ?** [➡️ Télécharger YT-DL-TR.exe](https://github.com/tom-rougeaud/yt/releases/download/exe-latest/YT-DL-TR.exe) puis suivez le guide [exe/README.md](exe/README.md).
+
 Petite appli pour télécharger l’audio (MP3) ou la vidéo (MP4) d’un lien, dans le dossier de votre choix.
 Elle tourne **sur votre ordinateur uniquement** : rien n’est envoyé ailleurs.
 
