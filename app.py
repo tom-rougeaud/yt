@@ -47,7 +47,7 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
-APPLI_VERSION = "1.5.0"
+APPLI_VERSION = "1.6.0"
 
 # Audio : débit fixe du MP3 (192 kbit/s, bon compromis qualité / poids)
 DEBIT_AUDIO_KBPS = 192

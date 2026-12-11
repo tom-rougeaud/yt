@@ -172,6 +172,9 @@
     padding: 18px;
   }
   .fenetre h2 { margin: 0 0 10px; font-size: 1.2rem; }
+  .navigation { display: flex; gap: 8px; margin-bottom: 8px; }
+  .navigation button { flex: 1; }
+  .navigation button:disabled { opacity: 0.4; cursor: default; }
   .fil {
     font-size: 0.9rem;
     color: var(--doux);
@@ -364,6 +367,10 @@
 <div class="voile" id="voile" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre">
   <div class="fenetre">
     <h2 id="titre-fenetre">Choisir un dossier</h2>
+    <div class="navigation">
+      <button type="button" id="retour" class="secondaire" aria-label="Revenir au dossier précédent" disabled>← Retour</button>
+      <button type="button" id="avancer" class="secondaire" aria-label="Aller au dossier suivant" disabled>Avancer →</button>
+    </div>
     <div class="fil" id="fil"></div>
     <div class="liste" id="liste"></div>
 
@@ -406,6 +413,41 @@
   }
 
   // Charge la liste des sous-dossiers du chemin donné
+  // Historique de navigation : permet de revenir en arrière ou d’avancer
+  let historique = [];
+  let position = -1;
+
+  // Met à jour l’état des boutons Retour et Avancer
+  function majNavigation() {
+    document.getElementById('retour').disabled = position <= 0;
+    document.getElementById('avancer').disabled = position >= historique.length - 1;
+  }
+
+  // Ouvre un dossier et l’ajoute à l’historique (sauf quand on revient ou avance)
+  async function naviguer(chemin, depuisHistorique = false) {
+    const ok = await charger(chemin);
+    if (ok && !depuisHistorique) {
+      historique = historique.slice(0, position + 1);
+      historique.push(cheminCourant);
+      position = historique.length - 1;
+    }
+    majNavigation();
+  }
+
+  document.getElementById('retour').addEventListener('click', () => {
+    if (position > 0) {
+      position--;
+      naviguer(historique[position], true);
+    }
+  });
+  document.getElementById('avancer').addEventListener('click', () => {
+    if (position < historique.length - 1) {
+      position++;
+      naviguer(historique[position], true);
+    }
+  });
+
+  // Renvoie true si le dossier a pu être lu, false sinon
   async function charger(chemin) {
     liste.innerHTML = '<div class="vide">Chargement…</div>';
     try {
@@ -417,7 +459,7 @@
         message.className = 'vide';
         message.textContent = resultat.message;
         liste.appendChild(message);
-        return;
+        return false;
       }
       cheminCourant = resultat.chemin;
       fil.textContent = cheminCourant || 'Lecteurs de cet ordinateur';
@@ -434,8 +476,10 @@
         liste.appendChild(vide);
       }
       resultat.dossiers.forEach((dossier) => ajouterLigne(dossier.nom, dossier.chemin));
+      return true;
     } catch (erreur) {
       liste.innerHTML = '<div class="vide">Impossible de lire les dossiers. Le serveur tourne-t-il ?</div>';
+      return false;
     }
   }
 
@@ -447,7 +491,7 @@
     const texte = document.createElement('span');
     texte.textContent = nom;
     ligne.appendChild(texte);
-    ligne.addEventListener('click', () => charger(chemin));
+    ligne.addEventListener('click', () => naviguer(chemin));
     liste.appendChild(ligne);
   }
 
@@ -455,7 +499,10 @@
   document.getElementById('ouvrir-dossiers').addEventListener('click', () => {
     voile.classList.add('ouvert');
     zoneNouveau.classList.remove('ouvert');
-    charger(champDossier.value || '');
+    // Nouvelle session de navigation, partant du dossier déjà choisi
+    historique = [];
+    position = -1;
+    naviguer(champDossier.value || '');
   });
 
   // Fermer sans rien changer
@@ -499,7 +546,7 @@
       }
       nomNouveau.value = '';
       zoneNouveau.classList.remove('ouvert');
-      charger(resultat.chemin);
+      naviguer(resultat.chemin);
     } catch (erreur) {
       afficher('Création impossible : serveur injoignable.', 'erreur');
     }
