@@ -284,6 +284,18 @@
       </label>
     </div>
 
+    <!-- Qualité vidéo (ignorée pour l’audio) -->
+    <div class="bloc" id="bloc-qualite">
+      <label class="titre" for="qualite">Qualité vidéo</label>
+      <select id="qualite" name="qualite" aria-label="Qualité vidéo">
+        <option value="max" selected>Meilleure disponible</option>
+        <option value="1080">1080p (Full HD)</option>
+        <option value="720">720p</option>
+        <option value="480">480p</option>
+        <option value="360">360p (fichier léger)</option>
+      </select>
+    </div>
+
     <!-- Lien -->
     <div class="bloc">
       <label class="titre" for="lien">Lien de la vidéo</label>
@@ -497,6 +509,14 @@
   const blocDecoupe = document.getElementById('bloc-decoupe');
   const caseDecoupe = document.getElementById('decouper');
   const choixTaille = document.getElementById('taille');
+  // La qualité vidéo ne concerne que le mode Vidéo
+  const blocQualite = document.getElementById('bloc-qualite');
+  function majQualite() {
+    blocQualite.hidden = document.getElementById('mode-audio').checked;
+  }
+  document.querySelectorAll('input[name="mode"]').forEach((radio) => radio.addEventListener('change', majQualite));
+  majQualite();
+
   const blocPerso = document.getElementById('bloc-perso');
   const listeTroncons = document.getElementById('liste-troncons');
   function majDecoupe() {
@@ -556,6 +576,7 @@
         body: JSON.stringify({
           lien: document.getElementById('lien').value,
           mode: modeChoisi.value,
+          qualite: document.getElementById('qualite').value,
           dossier: champDossier.value,
           // Découpage seulement si l’audio est choisi et la case cochée
           decoupe: caseDecoupe.checked ? choixTaille.value : '',

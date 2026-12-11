@@ -24,6 +24,10 @@ Sans cette case, le fichier reste entier.
 - **Vidéo** : MP4. Les tronçons personnalisés sont réencodés pour une coupe exacte à la seconde, ce qui est plus lent.
 - Les tronçons vont dans un dossier au nom du titre.
 
+## Qualité vidéo
+
+En mode **Vidéo**, choisissez la résolution : **meilleure disponible** (par défaut), **1080p**, **720p**, **480p** ou **360p** (fichier plus léger). Si la résolution choisie n’existe pas pour la vidéo, l’appli prend la plus proche disponible.
+
 ## Version portable (.exe), sans Python
 
 Un fichier `YT-DL-TR.exe` est compilé automatiquement à chaque mise à jour du dépôt (onglet **Actions** de GitHub, puis le dernier run, puis **Artifacts**). Il contient Python, yt-dlp et FFmpeg. Il suffit de :

@@ -47,11 +47,13 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
-APPLI_VERSION = "1.4.0"
+APPLI_VERSION = "1.5.0"
 
 # Audio : débit fixe du MP3 (192 kbit/s, bon compromis qualité / poids)
 DEBIT_AUDIO_KBPS = 192
 # Découpage en tronçons : durée en secondes pour 10 min, 30 min et 1 h
+# Qualités vidéo proposées : hauteur maximale en pixels (None = meilleure disponible)
+QUALITES_VIDEO = {"max": None, "1080": 1080, "720": 720, "480": 480, "360": 360}
 DECOUPES_SECONDES = {"10": 600, "30": 1800, "60": 3600}
 # Limite de poids par tronçon (100 Mo), utilisée par le découpage « par poids »
 POIDS_MAX_OCTETS = 100 * 1000 * 1000
@@ -229,6 +231,8 @@ def telecharger():
     dossier = (donnees.get("dossier") or "").strip()
     # Découpage : "" (aucun), "10", "30", "60" (minutes), "poids" (≤ 100 Mo) ou "perso" (tronçons choisis)
     decoupe = (donnees.get("decoupe") or "").strip()
+    # Qualité vidéo : "max" (meilleure disponible) ou une hauteur d’image en pixels
+    qualite = (donnees.get("qualite") or "max").strip()
 
     # Contrôles avant de lancer le téléchargement
     if not lien.startswith(("http://", "https://")):
@@ -237,6 +241,8 @@ def telecharger():
         return jsonify(ok=False, message="Mode inconnu."), 400
     if decoupe not in ("", "10", "30", "60", "poids", "perso"):
         return jsonify(ok=False, message="Taille de découpage inconnue."), 400
+    if qualite not in QUALITES_VIDEO:
+        return jsonify(ok=False, message="Qualité vidéo inconnue."), 400
     troncons = []
     if decoupe == "perso":
         troncons, erreur_troncons = parser_troncons(donnees.get("troncons"))
@@ -276,7 +282,12 @@ def telecharger():
         }]
     else:
         # Meilleure vidéo et meilleur son, fusionnés en MP4 (FFmpeg requis)
-        options["format"] = "bestvideo+bestaudio/best"
+        # Hauteur maximale choisie (ou pas de limite) ; repli sur la meilleure qualité si absente
+        hauteur = QUALITES_VIDEO[qualite]
+        if hauteur:
+            options["format"] = f"bestvideo[height<={hauteur}]+bestaudio/best[height<={hauteur}]/best"
+        else:
+            options["format"] = "bestvideo+bestaudio/best"
         options["merge_output_format"] = "mp4"
 
     try:
