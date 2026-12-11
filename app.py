@@ -47,7 +47,7 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
-APPLI_VERSION = "1.6.0"
+APPLI_VERSION = "1.6.1"
 
 # Audio : débit fixe du MP3 (192 kbit/s, bon compromis qualité / poids)
 DEBIT_AUDIO_KBPS = 192
@@ -266,7 +266,11 @@ def telecharger():
         # Pas de cache yt-dlp : rien n’est conservé sur le PC après le téléchargement
         "cachedir": False,
         # Le % du chemin est doublé pour ne pas être lu comme un modèle yt-dlp
-        "outtmpl": os.path.join(dossier_travail.replace("%", "%%"), "%(title)s.%(ext)s"),
+        # Vidéo : la hauteur (360p, 1080p…) est ajoutée au nom, pour garder chaque qualité
+        "outtmpl": os.path.join(dossier_travail.replace("%", "%%"),
+                                ("%(title)s [%(height)sp].%(ext)s" if mode == "video" else "%(title)s.%(ext)s")),
+        # Un fichier déjà présent au même nom est remplacé (sinon yt-dlp ne retélécharge pas)
+        "overwrites": True,
         "ffmpeg_location": CHEMIN_FFMPEG,
         "noplaylist": True,
         "quiet": True,
