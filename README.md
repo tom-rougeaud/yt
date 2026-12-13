@@ -30,6 +30,8 @@ En mode **Vidéo**, choisissez la résolution : **meilleure disponible** (par d�
 
 ## Suivi et téléchargements en série
 
+**Parcours du formulaire (dans l’ordre) :** 1. une vidéo ou plusieurs ; 2. Audio ou Vidéo ; 3. qualité (vidéo seulement) ; 4. le lien. Le dossier de destination est proposé par défaut (Bureau, s’il existe) et peut être changé. Pour une liste, chaque vidéo affiche sa **miniature** et sa **durée**. Les miniatures passent par l’appli : votre navigateur ne contacte pas directement YouTube pour les afficher.
+
 - **Barre de progression** : chaque téléchargement apparaît dans la **File d’attente**, avec son avancement et son étape (téléchargement, conversion, découpage).
 - **Un téléchargement à la fois** : les vidéos sont traitées l’une après l’autre, avec une **pause aléatoire de 3 à 10 secondes** entre deux. Une pause variable ressemble moins à un robot qu’un rythme régulier.
 - **Annuler** : chaque téléchargement de la file a un bouton **Annuler**. Une vidéo en cours est interrompue et son fichier incomplet supprimé. **Vider les terminés** retire de la liste les téléchargements finis, annulés ou en erreur.

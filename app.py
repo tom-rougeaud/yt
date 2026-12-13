@@ -22,6 +22,8 @@
 # =============================================================================
 
 import glob
+import urllib.parse
+import urllib.request
 import re
 import os
 import queue
@@ -50,7 +52,7 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
-APPLI_VERSION = "1.9.0"
+APPLI_VERSION = "1.10.0"
 
 # Audio : débit fixe du MP3 (192 kbit/s, bon compromis qualité / poids)
 DEBIT_AUDIO_KBPS = 192
@@ -306,6 +308,8 @@ def executer_telechargement(p, rappel=None, annule=None):
     options = {
         # Pas de cache yt-dlp : rien n’est conservé sur le PC après le téléchargement
         "cachedir": False,
+        # Titres et textes en français quand YouTube propose une version française
+        "http_headers": {"Accept-Language": "fr-FR,fr;q=0.9"},
         # Une seule pause, celle de la file (aléatoire, entre deux vidéos) : pas de pause supplémentaire
         # La hauteur (360p, 1080p…) est ajoutée au nom vidéo, pour garder chaque qualité
         "outtmpl": os.path.join(dossier_travail.replace("%", "%%"),
@@ -555,6 +559,38 @@ def annuler_telechargement():
     return jsonify(ok=True, message="Annulation demandée.")
 
 
+@app.route("/api/miniature")
+def miniature():
+    # Relaie une miniature YouTube (seuls les hôtes ytimg.com sont acceptés)
+    adresse = request.args.get("u", "")
+    analyse = urllib.parse.urlparse(adresse)
+    if analyse.scheme != "https" or not (analyse.hostname or "").endswith("ytimg.com"):
+        return Response(status=400)
+    try:
+        with urllib.request.urlopen(adresse, timeout=10) as reponse:
+            type_image = reponse.headers.get_content_type()
+            donnees = reponse.read(300_000)
+    except Exception:
+        return Response(status=404)
+    if not type_image.startswith("image/"):
+        return Response(status=400)
+    resultat = Response(donnees, mimetype=type_image)
+    resultat.headers["Cache-Control"] = "max-age=86400"
+    return resultat
+
+
+@app.route("/api/dossier-defaut")
+def dossier_defaut():
+    # Dossier proposé par défaut : le Bureau (ou Téléchargements) de l’utilisateur, s’il existe
+    maison = os.path.expanduser("~")
+    for nom in ("Desktop", "Bureau", os.path.join("OneDrive", "Desktop"), os.path.join("OneDrive", "Bureau"),
+                "Downloads", "Téléchargements"):
+        chemin = os.path.join(maison, nom)
+        if os.path.isdir(chemin):
+            return jsonify(ok=True, dossier=chemin)
+    return jsonify(ok=True, dossier="")
+
+
 @app.route("/api/annuler-tout", methods=["POST"])
 def annuler_tout():
     # Annule tous les téléchargements : ceux qui attendent sont retirés, celui en cours est interrompu
@@ -590,6 +626,7 @@ def lister_videos():
         "extract_flat": "in_playlist",
         "playlistend": 200,
         "cachedir": False,
+        "http_headers": {"Accept-Language": "fr-FR,fr;q=0.9"},
     }
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
@@ -610,7 +647,15 @@ def lister_videos():
         if not url.startswith("http") and "youtube" in str(entree.get("ie_key", "")).lower():
             url = "https://www.youtube.com/watch?v=" + url
         if url.startswith(("http://", "https://")):
-            videos.append({"titre": (entree.get("title") or url)[:200], "url": url})
+            # Miniature : la dernière (la plus grande) proposée par YouTube
+            miniatures = entree.get("thumbnails") or []
+            miniature = entree.get("thumbnail") or (miniatures[-1].get("url") if miniatures else "")
+            videos.append({
+                "titre": (entree.get("title") or url)[:200],
+                "url": url,
+                "duree": int(entree.get("duration") or 0),
+                "miniature": miniature if str(miniature).startswith("https://") else "",
+            })
     if not videos:
         return jsonify(ok=False, message="Aucune vidéo trouvée à ce lien."), 404
     message = f"{len(videos)} vidéo(s) trouvée(s)."
