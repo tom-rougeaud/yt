@@ -9,7 +9,7 @@ REM Choisit la commande Python disponible (python ou py)
 where python >nul 2>nul && (set PY=python) || (set PY=py)
 
 echo [1/2] Installation de Flask et yt-dlp...
-%PY% -m pip install flask yt-dlp
+%PY% -m pip install -U flask "yt-dlp[default,curl-cffi]"
 if errorlevel 1 (
     echo.
     echo ERREUR : Python semble absent. Installez-le depuis python.org

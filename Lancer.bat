@@ -9,6 +9,9 @@ cd /d "%~dp0"
 REM Choisit la commande Python disponible (python ou py)
 where python >nul 2>nul && (set PY=python) || (set PY=py)
 
+REM Vérifie la bibliothèque nécessaire aux sites comme Dailymotion ; l’installe si elle manque
+%PY% -c "import curl_cffi" >nul 2>nul || %PY% -m pip install -U curl_cffi
+
 REM Ouvre la page dans le navigateur, quelques secondes après le démarrage
 start "" cmd /c "timeout /t 3 >nul & start http://127.0.0.1:5000"
 

@@ -28,6 +28,8 @@ Sans cette case, le fichier reste entier.
 
 En mode **Vidéo**, choisissez la résolution : **meilleure disponible** (par défaut), **1080p**, **720p**, **480p** ou **360p** (fichier plus léger). Si la résolution choisie n’existe pas pour la vidéo, l’appli prend la plus proche disponible.
 
+**Sites autres que YouTube (Dailymotion, Vimeo…) :** l’installation et le lancement ajoutent automatiquement la bibliothèque `curl_cffi`, nécessaire à certains sites. L’exe Windows l’inclut déjà : rien à installer.
+
 ## Suivi et téléchargements en série
 
 **Refus de YouTube (erreur 403) :** la vidéo est remise en fin de file, sans attente, et réessayée jusqu’à **deux fois**. Si elle échoue encore, elle reste en rouge dans la file, avec le message exact de YouTube. Sur Windows, une bulle de notification apparaît aussi, et le titre de l’onglet indique le nombre d’erreurs.
