@@ -30,6 +30,12 @@ En mode **Vidéo**, choisissez la résolution : **meilleure disponible** (par d�
 
 ## Suivi et téléchargements en série
 
+**Refus de YouTube (erreur 403) :** la vidéo est remise en fin de file, sans attente, et réessayée jusqu’à **deux fois**. Si elle échoue encore, elle reste en rouge dans la file, avec le message exact de YouTube. Sur Windows, une bulle de notification apparaît aussi, et le titre de l’onglet indique le nombre d’erreurs.
+
+**Journal :** le fichier `journal.txt`, dans le dossier de l’appli, note chaque début, fin, nouvel essai et erreur. Il reste sur votre PC. Vous pouvez le lire ou l’effacer à tout moment.
+
+**Pause entre les vidéos :** réglable en haut de la file (1 à 3 secondes, 3 à 10 secondes, ou 10 à 20 secondes). Les réglages plus courts vont plus vite, mais peuvent provoquer davantage de refus : le journal permet de comparer.
+
 **Parcours du formulaire (dans l’ordre) :** 1. une vidéo ou plusieurs ; 2. Audio ou Vidéo ; 3. qualité (vidéo seulement) ; 4. le lien. Le dossier de destination est proposé par défaut (Bureau, s’il existe) et peut être changé. Pour une liste, chaque vidéo affiche sa **miniature** et sa **durée**. Les miniatures passent par l’appli : votre navigateur ne contacte pas directement YouTube pour les afficher.
 
 - **Barre de progression** : chaque téléchargement apparaît dans la **File d’attente**, avec son avancement et son étape (téléchargement, conversion, découpage).

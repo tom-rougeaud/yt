@@ -52,7 +52,7 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
-APPLI_VERSION = "1.11.0"
+APPLI_VERSION = "1.12.0"
 
 # Audio : débit fixe du MP3 (192 kbit/s, bon compromis qualité / poids)
 DEBIT_AUDIO_KBPS = 192
@@ -404,8 +404,8 @@ def telecharger():
 # -----------------------------------------------------------------------------
 
 # Pause (en secondes) entre deux téléchargements, pour ne pas être bloqué par le site
-PAUSE_MIN = 3          # secondes minimum entre deux téléchargements
-PAUSE_MAX = 10         # secondes maximum entre deux téléchargements
+PAUSE_BORNES = {"min": 3, "max": 10}  # pause aléatoire entre deux téléchargements (réglable)
+TENTATIVES_MAX = 2     # nouveaux essais après un refus 403 de YouTube
 PAUSE_BLOCAGE = 15 * 60  # si YouTube bloque : on attend 15 minutes
 PAUSE_JUSQUA = [None]  # date (secondes) jusqu’à laquelle la file est en pause après un blocage
 ANNULES = set()        # identifiants à annuler pendant leur téléchargement
@@ -413,6 +413,43 @@ TACHES = {}  # identifiant -> état d’un téléchargement (statut, pourcentage
 TACHES_VERROU = threading.Lock()
 FILE_ATTENTE = queue.Queue()
 _file_demarree = False
+
+
+def dossier_appli():
+    # Dossier où se trouvent l’appli (et l’exécutable Windows)
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def journaliser(texte):
+    # Ajoute une ligne horodatée au journal local (journal.txt). Rien n’est envoyé ailleurs.
+    horodatage = time.strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        with open(os.path.join(dossier_appli(), "journal.txt"), "a", encoding="utf-8") as fichier:
+            fichier.write(f"{horodatage}  {texte}\n")
+    except OSError:
+        pass
+
+
+def notifier_windows(titre, texte):
+    # Bulle de notification Windows (sans rien installer) ; sans effet sur les autres systèmes
+    if sys.platform != "win32":
+        return
+    echappe = lambda s: s.replace("'", "''")
+    script = (
+        "Add-Type -AssemblyName System.Windows.Forms;Add-Type -AssemblyName System.Drawing;"
+        "$n=New-Object System.Windows.Forms.NotifyIcon;"
+        "$n.Icon=[System.Drawing.SystemIcons]::Warning;$n.Visible=$true;"
+        f"$n.ShowBalloonTip(8000,'{echappe(titre)}','{echappe(texte)}',"
+        "[System.Windows.Forms.ToolTipIcon]::Warning);"
+        "Start-Sleep -Seconds 9;$n.Dispose()"
+    )
+    try:
+        subprocess.Popen(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", script],
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError:
+        pass
 
 
 def creer_tache(params, titre=""):
@@ -427,6 +464,7 @@ def creer_tache(params, titre=""):
             "etape": "En attente",
             "message": "",
             "params": params,
+            "tentatives": 0,
         }
         # On garde au plus 300 entrées : on retire les plus anciennes terminées
         for vieux in list(TACHES.keys()):
@@ -450,21 +488,36 @@ def executer_tache(identifiant):
             tache["etape"] = etape
             tache["pourcent"] = round(pourcentage, 1)
 
+    journaliser(f"Début : {tache['params'].get('lien', '')}")
     try:
         message = executer_telechargement(tache["params"], rappel, lambda: identifiant in ANNULES)
+        journaliser(f"Terminé : {tache['titre']}")
         with TACHES_VERROU:
             tache.update(statut="termine", pourcent=100.0, etape="Terminé", message=message)
     except TelechargementAnnule:
         with TACHES_VERROU:
             tache.update(statut="annule", etape="Annulé", message="Téléchargement annulé.")
     except Exception as erreur:
-        texte = str(erreur)
+        # Texte nettoyé des codes de couleur de la console
+        texte = re.sub(r"\x1b\[[0-9;]*m", "", str(erreur))
+        # Refus ponctuel de YouTube (403) : on remet la vidéo en fin de file, sans attendre
+        if "403" in texte and tache["tentatives"] < TENTATIVES_MAX:
+            with TACHES_VERROU:
+                tache["tentatives"] += 1
+                tache.update(statut="en attente", etape="Nouvel essai", pourcent=0.0,
+                             message=f"Refus de YouTube (403). Nouvel essai {tache['tentatives']}/{TENTATIVES_MAX}, à la fin de la file.")
+            journaliser(f"Refus 403, nouvel essai {tache['tentatives']}/{TENTATIVES_MAX} : {tache['titre']} | {texte}")
+            FILE_ATTENTE.put(identifiant)
+            return
         with TACHES_VERROU:
             tache.update(statut="erreur", etape="Erreur", message=f"Échec : {texte}")
+        journaliser(f"ERREUR : {tache['titre']} | {texte}")
+        notifier_windows("YT-DL-TR : téléchargement en erreur", tache["titre"][:120])
         # YouTube bloque (trop de requêtes ou demande de confirmer qu’on n’est pas un robot) :
         # on met la file en pause longue au lieu de continuer à solliciter le site
         if any(signe in texte for signe in ("429", "Too Many Requests", "confirm you", "not a bot")):
             PAUSE_JUSQUA[0] = time.time() + PAUSE_BLOCAGE
+            journaliser("Blocage YouTube : file en pause 15 minutes")
             with TACHES_VERROU:
                 tache["message"] += " YouTube a bloqué les requêtes : la file est en pause 15 minutes."
     finally:
@@ -484,7 +537,8 @@ def boucle_file():
         if PAUSE_JUSQUA[0] and PAUSE_JUSQUA[0] > time.time():
             time.sleep(PAUSE_JUSQUA[0] - time.time())
             PAUSE_JUSQUA[0] = None
-        time.sleep(random.uniform(PAUSE_MIN, PAUSE_MAX))
+        pause = random.uniform(PAUSE_BORNES["min"], PAUSE_BORNES["max"])
+        time.sleep(pause)
 
 
 def demarrer_file():
@@ -589,6 +643,22 @@ def dossier_defaut():
         if os.path.isdir(chemin):
             return jsonify(ok=True, dossier=chemin)
     return jsonify(ok=True, dossier="")
+
+
+@app.route("/api/reglages", methods=["POST"])
+def reglages():
+    # Modifie la pause entre deux téléchargements (en secondes, entre 1 et 60)
+    donnees = request.get_json(silent=True) or {}
+    try:
+        mini = float(donnees.get("min", PAUSE_BORNES["min"]))
+        maxi = float(donnees.get("max", PAUSE_BORNES["max"]))
+    except (TypeError, ValueError):
+        return jsonify(ok=False, message="Valeurs de pause invalides."), 400
+    if not (1 <= mini <= maxi <= 60):
+        return jsonify(ok=False, message="La pause doit être comprise entre 1 et 60 secondes."), 400
+    PAUSE_BORNES.update(min=mini, max=maxi)
+    journaliser(f"Pause réglée : {mini:g} à {maxi:g} secondes")
+    return jsonify(ok=True, message=f"Pause entre vidéos : de {mini:g} à {maxi:g} secondes.")
 
 
 @app.route("/api/annuler-tout", methods=["POST"])
