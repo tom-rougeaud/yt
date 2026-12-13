@@ -24,7 +24,9 @@ jobs:
           python-version: "3.12"
 
       - name: Installer les dépendances
-        run: python -m pip install flask "yt-dlp[default,curl-cffi]" pyinstaller
+        run: |
+          python -m pip install --pre "yt-dlp[default,curl-cffi]" yt-dlp-ejs
+          python -m pip install flask pyinstaller
 
       # FFmpeg LGPL (build BtbN), inclus dans l’exe. Voir la section « Licences » du README.
       - name: Télécharger FFmpeg et vérifier son empreinte

@@ -8,8 +8,9 @@ cd /d "%~dp0"
 REM Choisit la commande Python disponible (python ou py)
 where python >nul 2>nul && (set PY=python) || (set PY=py)
 
-echo [1/2] Installation de Flask et yt-dlp...
-%PY% -m pip install -U flask "yt-dlp[default,curl-cffi]"
+echo [1/4] Installation de Flask et yt-dlp...
+%PY% -m pip install -U flask
+%PY% -m pip install -U --pre "yt-dlp[default,curl-cffi]" yt-dlp-ejs
 if errorlevel 1 (
     echo.
     echo ERREUR : Python semble absent. Installez-le depuis python.org
@@ -19,7 +20,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [2/2] Verification de FFmpeg...
+echo [2/4] Verification de FFmpeg...
 where ffmpeg >nul 2>nul
 if errorlevel 1 (
     echo FFmpeg absent, installation avec winget...
@@ -31,7 +32,15 @@ if errorlevel 1 (
 )
 
 echo.
-echo [3/3] Creation de l'icone sur le Bureau...
+echo [3/4] Verification de Deno (moteur JavaScript recommande pour YouTube)...
+where deno >nul 2>nul
+if errorlevel 1 (
+    echo Deno absent, installation avec winget...
+    winget install --id DenoLand.Deno -e
+)
+
+echo.
+echo [4/4] Creation de l'icone sur le Bureau...
 REM Le chemin passe par une variable d'environnement : il peut contenir une apostrophe
 set "APPDIR=%~dp0"
 powershell -NoProfile -Command "$d=$env:APPDIR; $s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'YT-DL-TR.lnk')); $s.TargetPath=(Join-Path $d 'Lancer.bat'); $s.WorkingDirectory=$d; $s.IconLocation=(Join-Path $d 'icone.ico'); $s.Description='YT-DL-TR, téléchargeur audio et vidéo'; $s.Save()"

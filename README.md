@@ -30,6 +30,8 @@ En mode **Vidéo**, choisissez la résolution : **meilleure disponible** (par d�
 
 **Sites autres que YouTube (Dailymotion, Vimeo…) :** l’installation et le lancement ajoutent automatiquement la bibliothèque `curl_cffi`, nécessaire à certains sites. L’exe Windows l’inclut déjà : rien à installer.
 
+**YouTube et Deno :** YouTube demande un moteur JavaScript, **Deno**, pour que yt-dlp propose tous les formats. `Installer.bat` l’installe avec winget. Avec l’exe, installez-le une fois dans une invite de commandes : `winget install --id DenoLand.Deno -e`, puis relancez l’exe.
+
 ## Suivi et téléchargements en série
 
 **Refus de YouTube (erreur 403) :** la vidéo est remise en fin de file, sans attente, et réessayée jusqu’à **deux fois**. Si elle échoue encore, elle reste en rouge dans la file, avec le message exact de YouTube. Sur Windows, une bulle de notification apparaît aussi, et le titre de l’onglet indique le nombre d’erreurs.
