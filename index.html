@@ -261,6 +261,11 @@
     .vignette { width: 96px; height: 54px; }
   }
 
+  .liste-liens { padding-left: 1.4em; margin: 10px 0; display: grid; gap: 8px; }
+  .liste-liens li { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .texte-lien { overflow-wrap: anywhere; min-width: 0; }
+  #lancer-liens:disabled { opacity: 0.5; cursor: not-allowed; }
+
   /* Barre latérale : file d’attente */
   #barre-cote { margin-top: 24px; padding: 0 16px 40px; }
   #barre-cote details summary { cursor: pointer; font-weight: 600; }
@@ -320,7 +325,9 @@
         <input type="radio" id="type-unique" name="type" value="unique" checked>
         <label for="type-unique"><strong>Une vidéo</strong><small>Le lien d’une seule vidéo.</small></label>
         <input type="radio" id="type-multiple" name="type" value="multiple">
-        <label for="type-multiple"><strong>Plusieurs vidéos</strong><small>Le lien d’une chaîne ou d’une playlist.</small></label>
+        <label for="type-multiple"><strong>Une chaîne ou une playlist</strong><small>Toutes les vidéos d’un lien, à choisir dans la liste.</small></label>
+        <input type="radio" id="type-liens" name="type" value="liens">
+        <label for="type-liens"><strong>Une liste de liens</strong><small>Des liens collés un par un, même de chaînes différentes.</small></label>
       </div>
     </div>
 
@@ -430,6 +437,21 @@
       <div id="liste-videos"></div>
       <p id="etat-serie" role="status"></p>
       <button type="button" id="lancer-serie" class="bouton-principal">Ajouter la sélection à la file</button>
+    </div>
+
+    <div id="bloc-liens" hidden>
+      <div class="bloc etape">
+        <label class="titre" for="lien-ajout">4. Ajoutez un lien à la fois</label>
+        <div class="ligne-dossier">
+          <input type="text" id="lien-ajout" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…">
+          <button type="button" id="ajouter-lien" class="secondaire">Ajouter à la liste</button>
+        </div>
+        <p class="aide">Les liens peuvent venir de chaînes différentes. Ils seront téléchargés <strong>un par un</strong>, dans l’ordre où vous les ajoutez.</p>
+        <p class="avertissement"><strong>Attention :</strong> ne téléchargez que des vidéos dont vous êtes l’auteur, ou dont la licence autorise la copie. Le téléchargement peut être contraire aux conditions d’utilisation de YouTube.</p>
+      </div>
+      <p id="etat-liens" role="status"></p>
+      <ol id="liste-liens" class="liste-liens"></ol>
+      <button type="button" id="lancer-liens" class="bouton-principal" disabled>Ajouter la liste à la file</button>
     </div>
   </form>
 
@@ -669,14 +691,110 @@
   const blocUnique = document.getElementById('bloc-unique');
   const blocMultiple = document.getElementById('bloc-multiple');
   // Affiche le bon parcours selon le type choisi (une vidéo ou plusieurs)
+  const blocLiens = document.getElementById('bloc-liens');
   function majType() {
-    const multiple = document.getElementById('type-multiple').checked;
-    blocUnique.hidden = multiple;
-    blocMultiple.hidden = !multiple;
-    document.getElementById('lien').required = !multiple;
+    const type = document.querySelector('input[name="type"]:checked').value;
+    blocUnique.hidden = type !== 'unique';
+    blocMultiple.hidden = type !== 'multiple';
+    blocLiens.hidden = type !== 'liens';
+    document.getElementById('lien').required = type === 'unique';
   }
   document.querySelectorAll('input[name="type"]').forEach((r) => r.addEventListener('change', majType));
   majType();
+
+  // ----- Liste de liens : ajoutés un par un, téléchargés l’un après l’autre -----
+  const listeLiens = [];
+  const champLienAjout = document.getElementById('lien-ajout');
+  const listeLiensHtml = document.getElementById('liste-liens');
+  const boutonLancerLiens = document.getElementById('lancer-liens');
+
+  function afficherLiens(message, type) {
+    const etat = document.getElementById('etat-liens');
+    etat.textContent = message || '';
+    etat.className = type || '';
+  }
+
+  function rafraichirListeLiens() {
+    listeLiensHtml.textContent = '';
+    listeLiens.forEach((lien, index) => {
+      const ligne = document.createElement('li');
+      const texte = document.createElement('span');
+      texte.className = 'texte-lien';
+      texte.textContent = lien;
+      const retirer = document.createElement('button');
+      retirer.type = 'button';
+      retirer.className = 'secondaire';
+      retirer.textContent = 'Retirer';
+      retirer.addEventListener('click', () => {
+        listeLiens.splice(index, 1);
+        rafraichirListeLiens();
+      });
+      ligne.append(texte, retirer);
+      listeLiensHtml.appendChild(ligne);
+    });
+    boutonLancerLiens.disabled = listeLiens.length === 0;
+  }
+
+  // Ajoute un lien après vérification : adresse web, et pas de doublon
+  document.getElementById('ajouter-lien').addEventListener('click', () => {
+    const lien = champLienAjout.value.trim();
+    if (!/^https?:\/\/\S+$/i.test(lien)) {
+      afficherLiens('Collez une adresse complète, qui commence par https://', 'erreur');
+      return;
+    }
+    if (listeLiens.includes(lien)) {
+      afficherLiens('Ce lien est déjà dans la liste.', 'erreur');
+      return;
+    }
+    listeLiens.push(lien);
+    champLienAjout.value = '';
+    afficherLiens(listeLiens.length + ' lien(s) dans la liste.', 'succes');
+    rafraichirListeLiens();
+    champLienAjout.focus();
+  });
+  // La touche Entrée ajoute le lien
+  champLienAjout.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('ajouter-lien').click();
+    }
+  });
+
+  // Envoie toute la liste à la file, dans l’ordre
+  boutonLancerLiens.addEventListener('click', async () => {
+    if (listeLiens.length === 0) return;
+    if (!champDossier.value) {
+      afficherLiens('Choisissez d’abord un dossier de destination (en haut de la page).', 'erreur');
+      return;
+    }
+    const modeChoisi = formulaire.querySelector('input[name="mode"]:checked');
+    if (!modeChoisi) {
+      afficherLiens('Choisissez Audio ou Vidéo (étape 2).', 'erreur');
+      return;
+    }
+    try {
+      const reponse = await fetch('/api/telechargements-liste', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          liens: listeLiens.map((lien) => ({ url: lien, titre: lien })),
+          mode: modeChoisi.value,
+          qualite: document.getElementById('qualite').value,
+          dossier: champDossier.value
+        })
+      });
+      const resultat = await reponse.json();
+      afficherLiens(resultat.message, resultat.ok ? 'succes' : 'erreur');
+      if (resultat.ok) {
+        listeLiens.length = 0;
+        rafraichirListeLiens();
+        demarrerSuivi();
+        defilerVersFile();
+      }
+    } catch (erreur) {
+      afficherLiens('Impossible de joindre le serveur.', 'erreur');
+    }
+  });
 
   // Dossier proposé par défaut, si l’utilisateur n’en a pas encore choisi
   fetch('/api/dossier-defaut').then((r) => r.json()).then((resultat) => {

@@ -36,6 +36,7 @@ En mode **Vidéo**, choisissez la résolution : **meilleure disponible** (par d�
 - **Un téléchargement à la fois** : les vidéos sont traitées l’une après l’autre, avec une **pause aléatoire de 3 à 10 secondes** entre deux. Une pause variable ressemble moins à un robot qu’un rythme régulier.
 - **Annuler** : chaque téléchargement de la file a un bouton **Annuler**. Une vidéo en cours est interrompue et son fichier incomplet supprimé. **Vider les terminés** retire de la liste les téléchargements finis, annulés ou en erreur.
 - **Blocage de YouTube** : si YouTube refuse les requêtes (erreur « 429 » ou demande de confirmer qu’on n’est pas un robot), la file se met en **pause de 15 minutes**. La page indique l’heure de reprise. Ne relancez pas l’appli en boucle pendant cette pause.
+- **Liste de liens** : choisissez « Une liste de liens », collez un lien, cliquez sur **Ajouter à la liste** (ou Entrée), et recommencez avec un autre lien, même d’une autre chaîne. Puis **Ajouter la liste à la file**. Les liens sont téléchargés **un par un**, dans l’ordre.
 - **Téléchargements en série** : collez le lien de la **chaîne** (page « Vidéos ») ou d’une **playlist**, cliquez sur **Lister**, cochez les vidéos voulues, puis **Ajouter la sélection à la file**. Choisissez le dossier de destination avant de lister. La liste est limitée à **200 vidéos** : au-delà, l’appli le signale.
 - **Fermer l’appli pendant un téléchargement** l’interrompt : relancez-la et réessayez la vidéo.
 
