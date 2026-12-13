@@ -28,6 +28,14 @@ Sans cette case, le fichier reste entier.
 
 En mode **Vidéo**, choisissez la résolution : **meilleure disponible** (par défaut), **1080p**, **720p**, **480p** ou **360p** (fichier plus léger). Si la résolution choisie n’existe pas pour la vidéo, l’appli prend la plus proche disponible.
 
+## Suivi et téléchargements en série
+
+- **Barre de progression** : chaque téléchargement apparaît dans la **File d’attente**, avec son avancement et son étape (téléchargement, conversion, découpage).
+- **Un téléchargement à la fois** : les vidéos sont traitées l’une après l’autre, avec une **pause de 10 secondes** entre deux. Cela limite les blocages de la part du site.
+- **Téléchargements en série** : collez le lien de la **chaîne** (page « Vidéos ») ou d’une **playlist**, cliquez sur **Lister**, cochez les vidéos voulues, puis **Ajouter la sélection à la file**.
+
+> ⚠️ **Attention.** Ne téléchargez que des vidéos dont vous êtes l’auteur, ou dont la licence autorise la copie. Le téléchargement en série peut être contraire aux conditions d’utilisation de YouTube.
+
 ## Version portable (.exe), sans Python
 
 Un fichier `YT-DL-TR.exe` est compilé automatiquement à chaque mise à jour du dépôt (onglet **Actions** de GitHub, puis le dernier run, puis **Artifacts**). Il contient Python, yt-dlp et FFmpeg. Il suffit de :

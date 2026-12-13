@@ -24,11 +24,13 @@
 import glob
 import re
 import os
+import queue
 import shutil
 import string
 import subprocess
 import sys
 import threading
+import time
 import uuid
 import webbrowser
 
@@ -47,7 +49,7 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
-APPLI_VERSION = "1.6.1"
+APPLI_VERSION = "1.7.0"
 
 # Audio : débit fixe du MP3 (192 kbit/s, bon compromis qualité / poids)
 DEBIT_AUDIO_KBPS = 192
@@ -222,10 +224,9 @@ def creer_dossier():
 # Téléchargement
 # -----------------------------------------------------------------------------
 
-@app.route("/telecharger", methods=["POST"])
-def telecharger():
-    # Reçoit le lien, le mode (audio ou vidéo), le dossier et le découpage éventuel
-    donnees = request.get_json(silent=True) or {}
+def valider_demande(donnees):
+    # Contrôle une demande de téléchargement.
+    # Renvoie (paramètres, None) si elle est bonne, sinon (None, (message, code HTTP))
     lien = (donnees.get("lien") or "").strip()
     mode = donnees.get("mode", "video")
     dossier = (donnees.get("dossier") or "").strip()
@@ -234,39 +235,70 @@ def telecharger():
     # Qualité vidéo : "max" (meilleure disponible) ou une hauteur d’image en pixels
     qualite = (donnees.get("qualite") or "max").strip()
 
-    # Contrôles avant de lancer le téléchargement
     if not lien.startswith(("http://", "https://")):
-        return jsonify(ok=False, message="Le lien doit commencer par http:// ou https://"), 400
+        return None, ("Le lien doit commencer par http:// ou https://", 400)
     if mode not in ("audio", "video"):
-        return jsonify(ok=False, message="Mode inconnu."), 400
+        return None, ("Mode inconnu.", 400)
     if decoupe not in ("", "10", "30", "60", "poids", "perso"):
-        return jsonify(ok=False, message="Taille de découpage inconnue."), 400
+        return None, ("Taille de découpage inconnue.", 400)
     if qualite not in QUALITES_VIDEO:
-        return jsonify(ok=False, message="Qualité vidéo inconnue."), 400
+        return None, ("Qualité vidéo inconnue.", 400)
     troncons = []
     if decoupe == "perso":
         troncons, erreur_troncons = parser_troncons(donnees.get("troncons"))
         if erreur_troncons:
-            return jsonify(ok=False, message=erreur_troncons), 400
+            return None, (erreur_troncons, 400)
     if not dossier or not os.path.isabs(dossier):
-        return jsonify(ok=False, message="Choisissez un dossier de destination."), 400
+        return None, ("Choisissez un dossier de destination.", 400)
     # FFmpeg est requis (conversion MP3, fusion audio/vidéo et découpage)
     if not CHEMIN_FFMPEG:
-        return jsonify(ok=False, message="FFmpeg est introuvable. Double-cliquez sur Installer.bat, puis relancez Lancer.bat."), 400
+        return None, ("FFmpeg est introuvable. Double-cliquez sur Installer.bat, puis relancez Lancer.bat.", 400)
     try:
         os.makedirs(dossier, exist_ok=True)
     except OSError as erreur:
-        return jsonify(ok=False, message=f"Dossier inutilisable : {erreur}"), 400
+        return None, (f"Dossier inutilisable : {erreur}", 400)
+
+    return {"lien": lien, "mode": mode, "dossier": dossier, "decoupe": decoupe,
+            "qualite": qualite, "troncons": troncons}, None
+
+
+def executer_telechargement(p, rappel=None):
+    # Télécharge (et découpe si demandé). « rappel(etape, pourcentage) » informe de l’avancement.
+    # Renvoie le message de fin, ou lève une exception en cas d’erreur.
+    def dire(etape, pourcentage):
+        if rappel:
+            rappel(etape, pourcentage)
+
+    lien, mode, dossier = p["lien"], p["mode"], p["dossier"]
+    decoupe, qualite, troncons = p["decoupe"], p["qualite"], p["troncons"]
 
     # Avec découpage, le fichier complet est d’abord téléchargé dans un dossier temporaire
     dossier_travail = os.path.join(dossier, "_tmp-" + uuid.uuid4().hex[:8]) if decoupe else dossier
+
+    # Pendant le téléchargement, yt-dlp signale les octets reçus : on les traduit en pourcentage
+    def crochet_progression(d):
+        if d.get("status") == "downloading":
+            total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+            recu = d.get("downloaded_bytes") or 0
+            if total:
+                dire("Téléchargement", min(90.0, recu * 90.0 / total))
+        elif d.get("status") == "finished":
+            dire("Préparation", 90.0)
+
+    # Pendant la conversion ou la fusion, FFmpeg n’indique pas l’avancement : on affiche l’étape
+    def crochet_traitement(d):
+        nom = d.get("postprocessor", "")
+        libelle = {"Merger": "Fusion audio et vidéo", "ExtractAudio": "Conversion en MP3"}.get(nom, "Traitement")
+        if d.get("status") == "started":
+            dire(libelle, 93.0)
+        elif d.get("status") == "finished":
+            dire(libelle + " terminé", 97.0)
 
     # Options yt-dlp selon le mode
     options = {
         # Pas de cache yt-dlp : rien n’est conservé sur le PC après le téléchargement
         "cachedir": False,
-        # Le % du chemin est doublé pour ne pas être lu comme un modèle yt-dlp
-        # Vidéo : la hauteur (360p, 1080p…) est ajoutée au nom, pour garder chaque qualité
+        # La hauteur (360p, 1080p…) est ajoutée au nom vidéo, pour garder chaque qualité
         "outtmpl": os.path.join(dossier_travail.replace("%", "%%"),
                                 ("%(title)s [%(height)sp].%(ext)s" if mode == "video" else "%(title)s.%(ext)s")),
         # Un fichier déjà présent au même nom est remplacé (sinon yt-dlp ne retélécharge pas)
@@ -275,6 +307,10 @@ def telecharger():
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
+        # La barre de progression est affichée dans la page : on coupe celle de la console
+        "noprogress": True,
+        "progress_hooks": [crochet_progression],
+        "postprocessor_hooks": [crochet_traitement],
     }
     if mode == "audio":
         # Son seul, converti en MP3 à 192 kbit/s (FFmpeg requis)
@@ -285,7 +321,6 @@ def telecharger():
             "preferredquality": str(DEBIT_AUDIO_KBPS),
         }]
     else:
-        # Meilleure vidéo et meilleur son, fusionnés en MP4 (FFmpeg requis)
         # Hauteur maximale choisie (ou pas de limite) ; repli sur la meilleure qualité si absente
         hauteur = QUALITES_VIDEO[qualite]
         if hauteur:
@@ -298,9 +333,10 @@ def telecharger():
         with yt_dlp.YoutubeDL(options) as ydl:
             ydl.download([lien])
         if not decoupe:
-            return jsonify(ok=True, message=f"Terminé ! Fichier enregistré dans {dossier}")
+            return f"Terminé ! Fichier enregistré dans {dossier}"
 
         # Découpage : le fichier complet est coupé en tronçons
+        dire("Découpage en tronçons", 98.0)
         extension = ".mp3" if mode == "audio" else ".mp4"
         fichiers = glob.glob(os.path.join(dossier_travail, "*" + extension))
         if not fichiers:
@@ -320,14 +356,186 @@ def telecharger():
                                if os.path.getsize(f) > POIDS_MAX_OCTETS]
                 if trop_lourds:
                     raise RuntimeError(f"{len(trop_lourds)} tronçon(s) dépassent 100 Mo ; choisissez 30 min")
-    except Exception as erreur:
-        return jsonify(ok=False, message=f"Échec du téléchargement : {erreur}"), 500
+        return f"Terminé ! {nombre} tronçon(s) enregistré(s) dans {destination}"
     finally:
         # Le fichier complet temporaire est supprimé dans tous les cas
         if decoupe:
             shutil.rmtree(dossier_travail, ignore_errors=True)
 
-    return jsonify(ok=True, message=f"Terminé ! {nombre} tronçon(s) enregistré(s) dans {destination}")
+
+@app.route("/telecharger", methods=["POST"])
+def telecharger():
+    # Téléchargement direct : la page attend la fin (comportement d’origine, conservé)
+    params, erreur = valider_demande(request.get_json(silent=True) or {})
+    if erreur:
+        return jsonify(ok=False, message=erreur[0]), erreur[1]
+    try:
+        message = executer_telechargement(params)
+    except Exception as erreur_telechargement:
+        return jsonify(ok=False, message=f"Échec du téléchargement : {erreur_telechargement}"), 500
+    return jsonify(ok=True, message=message)
+
+
+# -----------------------------------------------------------------------------
+# File d’attente : un téléchargement à la fois, avec une pause entre deux
+# -----------------------------------------------------------------------------
+
+# Pause (en secondes) entre deux téléchargements, pour ne pas être bloqué par le site
+PAUSE_ENTRE_TELECHARGEMENTS = 10
+TACHES = {}  # identifiant -> état d’un téléchargement (statut, pourcentage, étape, message)
+TACHES_VERROU = threading.Lock()
+FILE_ATTENTE = queue.Queue()
+_file_demarree = False
+
+
+def creer_tache(params, titre=""):
+    # Ajoute un téléchargement à la file et renvoie son identifiant
+    identifiant = uuid.uuid4().hex[:12]
+    with TACHES_VERROU:
+        TACHES[identifiant] = {
+            "id": identifiant,
+            "titre": (titre or params["lien"])[:200],
+            "statut": "en attente",
+            "pourcent": 0.0,
+            "etape": "En attente",
+            "message": "",
+            "params": params,
+        }
+        # On garde au plus 300 entrées : on retire les plus anciennes terminées
+        for vieux in list(TACHES.keys()):
+            if len(TACHES) <= 300:
+                break
+            if TACHES[vieux]["statut"] in ("termine", "erreur"):
+                del TACHES[vieux]
+    FILE_ATTENTE.put(identifiant)
+    return identifiant
+
+
+def executer_tache(identifiant):
+    with TACHES_VERROU:
+        tache = TACHES[identifiant]
+        tache["statut"] = "en cours"
+
+    def rappel(etape, pourcentage):
+        with TACHES_VERROU:
+            tache["etape"] = etape
+            tache["pourcent"] = round(pourcentage, 1)
+
+    try:
+        message = executer_telechargement(tache["params"], rappel)
+        with TACHES_VERROU:
+            tache.update(statut="termine", pourcent=100.0, etape="Terminé", message=message)
+    except Exception as erreur:
+        with TACHES_VERROU:
+            tache.update(statut="erreur", etape="Erreur", message=f"Échec : {erreur}")
+
+
+def boucle_file():
+    # Tourne en arrière-plan : traite les téléchargements un par un
+    while True:
+        identifiant = FILE_ATTENTE.get()
+        try:
+            executer_tache(identifiant)
+        finally:
+            FILE_ATTENTE.task_done()
+        time.sleep(PAUSE_ENTRE_TELECHARGEMENTS)
+
+
+def demarrer_file():
+    # Lance le traitement de la file une seule fois
+    global _file_demarree
+    with TACHES_VERROU:
+        if _file_demarree:
+            return
+        _file_demarree = True
+    threading.Thread(target=boucle_file, daemon=True).start()
+
+
+@app.route("/api/telechargements", methods=["POST"])
+def ajouter_telechargement():
+    donnees = request.get_json(silent=True) or {}
+    params, erreur = valider_demande(donnees)
+    if erreur:
+        return jsonify(ok=False, message=erreur[0]), erreur[1]
+    identifiant = creer_tache(params, str(donnees.get("titre", ""))[:200])
+    demarrer_file()
+    return jsonify(ok=True, id=identifiant, message="Ajouté à la file d’attente.")
+
+
+@app.route("/api/telechargements-liste", methods=["POST"])
+def ajouter_liste():
+    # Ajoute plusieurs vidéos d’un coup (sans découpage)
+    donnees = request.get_json(silent=True) or {}
+    liens = donnees.get("liens") or []
+    if not isinstance(liens, list) or not liens or len(liens) > 200:
+        return jsonify(ok=False, message="Sélectionnez entre 1 et 200 vidéos."), 400
+    # On contrôle toutes les demandes avant d’en ajouter une seule
+    prets = []
+    for entree in liens:
+        entree = entree if isinstance(entree, dict) else {}
+        params, erreur = valider_demande({
+            "lien": entree.get("url", ""),
+            "mode": donnees.get("mode", "video"),
+            "dossier": donnees.get("dossier", ""),
+            "qualite": donnees.get("qualite", "max"),
+            "decoupe": "",
+        })
+        if erreur:
+            return jsonify(ok=False, message=erreur[0]), erreur[1]
+        prets.append((params, str(entree.get("titre", ""))[:200]))
+    for params, titre in prets:
+        creer_tache(params, titre)
+    demarrer_file()
+    return jsonify(ok=True, message=f"{len(prets)} vidéo(s) ajoutée(s) à la file d’attente.")
+
+
+@app.route("/api/telechargements")
+def etat_telechargements():
+    # Renvoie l’état de chaque téléchargement (sans les paramètres internes)
+    with TACHES_VERROU:
+        taches = [{cle: valeur for cle, valeur in t.items() if cle != "params"} for t in TACHES.values()]
+    return jsonify(ok=True, taches=taches)
+
+
+@app.route("/api/lister", methods=["POST"])
+def lister_videos():
+    # Lit la liste des vidéos d’une chaîne ou d’une playlist, sans rien télécharger
+    lien = ((request.get_json(silent=True) or {}).get("lien") or "").strip()
+    if not lien.startswith(("http://", "https://")):
+        return jsonify(ok=False, message="Le lien doit commencer par http:// ou https://"), 400
+    options = {
+        "quiet": True,
+        "no_warnings": True,
+        "skip_download": True,
+        "extract_flat": "in_playlist",
+        "playlistend": 200,
+        "cachedir": False,
+    }
+    try:
+        with yt_dlp.YoutubeDL(options) as ydl:
+            info = ydl.extract_info(lien, download=False)
+    except Exception as erreur:
+        return jsonify(ok=False, message=f"Impossible de lire cette page : {erreur}"), 500
+    if not info:
+        return jsonify(ok=False, message="Aucune vidéo trouvée à ce lien."), 404
+    entrees = info.get("entries")
+    if entrees is None:
+        entrees = [info]
+    videos = []
+    for entree in entrees:
+        if not entree:
+            continue
+        url = entree.get("webpage_url") or entree.get("url") or ""
+        # Sur YouTube, la liste ne donne parfois que l’identifiant de la vidéo
+        if not url.startswith("http") and "youtube" in str(entree.get("ie_key", "")).lower():
+            url = "https://www.youtube.com/watch?v=" + url
+        if url.startswith(("http://", "https://")):
+            videos.append({"titre": (entree.get("title") or url)[:200], "url": url})
+    if not videos:
+        return jsonify(ok=False, message="Aucune vidéo trouvée à ce lien."), 404
+    return jsonify(ok=True, titre=info.get("title", ""), videos=videos,
+                   message=f"{len(videos)} vidéo(s) trouvée(s).")
+
 
 
 def temps_en_secondes(texte):

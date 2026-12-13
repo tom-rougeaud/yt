@@ -147,6 +147,19 @@
   .ligne-troncon input { flex: 1; min-width: 0; }
   .ligne-troncon .supprimer { flex: 0 0 auto; padding: 0 12px; }
   #bloc-perso { margin-top: 10px; }
+  .file { margin-top: 18px; }
+  .file h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  .tache { display: grid; gap: 4px; padding: 10px; margin-bottom: 8px; border-radius: 10px; background: rgba(255,255,255,0.06); }
+  .tache progress { width: 100%; height: 12px; }
+  .tache .resultat { opacity: 0.85; word-break: break-all; }
+  .tache.erreur strong { color: var(--rouge-doux); }
+  .serie { margin-top: 18px; }
+  .serie summary { cursor: pointer; font-weight: 600; text-align: center; }
+  .avertissement { color: var(--ambre); }
+  .ligne-plage { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  .ligne-plage input[type=number] { width: 70px; }
+  .video-ligne { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
+  #liste-videos { max-height: 260px; overflow-y: auto; margin: 8px 0; }
 
   /* Fenêtre de choix du dossier */
   .voile {
@@ -341,6 +354,35 @@
   </form>
 
   <div id="etat" role="status" aria-live="polite"></div>
+
+  <!-- File d’attente : une barre de progression par téléchargement -->
+  <section id="file-attente" class="file" hidden aria-labelledby="titre-file">
+    <h2 id="titre-file">File d’attente</h2>
+    <div id="liste-file"></div>
+  </section>
+
+  <!-- Téléchargements en série : chaîne ou playlist -->
+  <details class="serie">
+    <summary>Téléchargements en série (chaîne ou playlist)</summary>
+    <p class="avertissement"><strong>Attention :</strong> ne téléchargez que des vidéos dont vous êtes l’auteur, ou dont la licence autorise la copie. Le téléchargement en série peut être contraire aux conditions d’utilisation de YouTube.</p>
+    <p class="aide">Le format et la qualité choisis plus haut s’appliquent. Les vidéos sont téléchargées une par une, avec une pause de <strong>10 secondes</strong> entre deux. Le découpage n’est pas disponible en série.</p>
+    <div class="bloc">
+      <label class="titre" for="lien-serie">Lien de la chaîne ou de la playlist</label>
+      <div class="ligne-dossier">
+        <input type="text" id="lien-serie" autocomplete="off" placeholder="https://www.youtube.com/@nom-de-la-chaine/videos">
+        <button type="button" id="lister-videos" class="secondaire">Lister</button>
+      </div>
+    </div>
+    <div class="ligne-plage">
+      <button type="button" id="tout-cocher" class="secondaire">Tout cocher ou tout décocher</button>
+      <label>De <input type="number" id="de" min="1" autocomplete="off"></label>
+      <label>à <input type="number" id="a" min="1" autocomplete="off"></label>
+      <button type="button" id="cocher-plage" class="secondaire">Cocher la plage</button>
+    </div>
+    <div id="liste-videos"></div>
+    <p id="etat-serie" role="status"></p>
+    <button type="button" id="lancer-serie" class="bouton-principal">Ajouter la sélection à la file</button>
+  </details>
 
   <!-- Confidentialité : aucune donnée n’est collectée ni envoyée. Le bouton efface les traces laissées par yt-dlp. -->
   <footer>
@@ -591,7 +633,7 @@
   caseDecoupe.addEventListener('change', majDecoupe);
   majDecoupe();
 
-  // Envoi du formulaire au serveur local
+  // ----- Envoi : chaque téléchargement rejoint la file d’attente -----
   formulaire.addEventListener('submit', async (evenement) => {
     evenement.preventDefault();
     const modeChoisi = formulaire.querySelector('input[name="mode"]:checked');
@@ -603,31 +645,28 @@
       afficher('Choisissez un dossier de destination.', 'erreur');
       return;
     }
-
     if (caseDecoupe.checked && choixTaille.value === 'perso') {
-      const lignes = listeTroncons.querySelectorAll('.ligne-troncon');
-      const complets = Array.from(lignes).filter((l) => l.querySelector('.debut').value.trim() && l.querySelector('.fin').value.trim());
+      const complets = Array.from(listeTroncons.querySelectorAll('.ligne-troncon'))
+        .filter((l) => l.querySelector('.debut').value.trim() && l.querySelector('.fin').value.trim());
       if (complets.length === 0) {
         afficher('Ajoutez au moins un tronçon avec son début et sa fin.', 'erreur');
         return;
       }
     }
 
-    bouton.disabled = true;
-    afficher('Téléchargement en cours… ça peut prendre un moment.', 'attente');
-
+    const lien = document.getElementById('lien').value;
     try {
-      const reponse = await fetch('/telecharger', {
+      const reponse = await fetch('/api/telechargements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          lien: document.getElementById('lien').value,
+          lien: lien,
+          titre: lien,
           mode: modeChoisi.value,
           qualite: document.getElementById('qualite').value,
           dossier: champDossier.value,
-          // Découpage seulement si l’audio est choisi et la case cochée
+          // Découpage seulement si la case est cochée
           decoupe: caseDecoupe.checked ? choixTaille.value : '',
-          // Liste des tronçons personnalisés (ignorée si un autre découpage est choisi)
           troncons: Array.from(listeTroncons.querySelectorAll('.ligne-troncon')).map((ligne) => ({
             debut: ligne.querySelector('.debut').value.trim(),
             fin: ligne.querySelector('.fin').value.trim(),
@@ -637,10 +676,178 @@
       });
       const resultat = await reponse.json();
       afficher(resultat.message, resultat.ok ? 'succes' : 'erreur');
+      if (resultat.ok) {
+        demarrerSuivi();
+      }
     } catch (erreur) {
       afficher('Impossible de joindre le serveur. Vérifiez que app.py tourne bien.', 'erreur');
-    } finally {
-      bouton.disabled = false;
+    }
+  });
+
+  // ----- Suivi de la file : une barre de progression par téléchargement -----
+  const sectionFile = document.getElementById('file-attente');
+  const listeFile = document.getElementById('liste-file');
+  let minuteurFile = null;
+
+  // Libellé lisible de l’état d’un téléchargement
+  function libelleEtat(tache) {
+    if (tache.statut === 'termine') return 'Terminé';
+    if (tache.statut === 'erreur') return 'Erreur';
+    if (tache.statut === 'en attente') return 'En attente';
+    return tache.etape + ' · ' + Math.round(tache.pourcent) + ' %';
+  }
+
+  // Dessine la liste (les titres et messages viennent du serveur : écrits avec textContent)
+  function afficherFile(taches) {
+    sectionFile.hidden = taches.length === 0;
+    listeFile.textContent = '';
+    taches.slice().reverse().forEach((tache) => {
+      const carte = document.createElement('div');
+      carte.className = 'tache ' + (tache.statut === 'erreur' ? 'erreur' : '');
+      const titre = document.createElement('strong');
+      titre.textContent = tache.titre;
+      const barre = document.createElement('progress');
+      barre.max = 100;
+      barre.value = tache.statut === 'termine' ? 100 : tache.pourcent;
+      barre.setAttribute('aria-label', 'Avancement de ' + tache.titre);
+      const etiquette = document.createElement('small');
+      etiquette.textContent = libelleEtat(tache);
+      carte.append(titre, barre, etiquette);
+      if (tache.message) {
+        const message = document.createElement('small');
+        message.className = 'resultat';
+        message.textContent = tache.message;
+        carte.appendChild(message);
+      }
+      listeFile.appendChild(carte);
+    });
+  }
+
+  // Lit l’état de la file ; relance la lecture tant qu’un téléchargement est en cours
+  async function rafraichirFile() {
+    clearTimeout(minuteurFile);
+    minuteurFile = null;
+    try {
+      const reponse = await fetch('/api/telechargements');
+      const resultat = await reponse.json();
+      const taches = resultat.taches || [];
+      afficherFile(taches);
+      const enCours = taches.some((t) => t.statut === 'en attente' || t.statut === 'en cours');
+      if (enCours) {
+        minuteurFile = setTimeout(rafraichirFile, 700);
+      }
+    } catch (erreur) {
+      minuteurFile = setTimeout(rafraichirFile, 2000);
+    }
+  }
+  function demarrerSuivi() {
+    rafraichirFile();
+  }
+  // Au chargement de la page, on affiche ce qui était déjà en file
+  rafraichirFile();
+
+  // ----- Téléchargements en série -----
+  const btnLister = document.getElementById('lister-videos');
+  const listeVideos = document.getElementById('liste-videos');
+  const etatSerie = document.getElementById('etat-serie');
+  let videosTrouvees = [];
+
+  function afficherSerie(message, type) {
+    etatSerie.textContent = message;
+    etatSerie.className = type || '';
+  }
+
+  // Lit la liste des vidéos du lien collé, avec une case par vidéo
+  btnLister.addEventListener('click', async () => {
+    const lien = document.getElementById('lien-serie').value.trim();
+    if (!lien) {
+      afficherSerie('Collez le lien de la chaîne ou de la playlist.', 'erreur');
+      return;
+    }
+    afficherSerie('Recherche des vidéos…', 'attente');
+    try {
+      const reponse = await fetch('/api/lister', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lien: lien })
+      });
+      const resultat = await reponse.json();
+      if (!resultat.ok) {
+        afficherSerie(resultat.message, 'erreur');
+        return;
+      }
+      videosTrouvees = resultat.videos;
+      listeVideos.textContent = '';
+      resultat.videos.forEach((video, index) => {
+        const ligne = document.createElement('label');
+        ligne.className = 'video-ligne';
+        const caseVideo = document.createElement('input');
+        caseVideo.type = 'checkbox';
+        caseVideo.checked = true;
+        caseVideo.dataset.index = index;
+        const texte = document.createElement('span');
+        texte.textContent = (index + 1) + '. ' + video.titre;
+        ligne.append(caseVideo, texte);
+        listeVideos.appendChild(ligne);
+      });
+      afficherSerie(resultat.message + ' Décochez celles que vous ne voulez pas.', 'succes');
+    } catch (erreur) {
+      afficherSerie('Impossible de joindre le serveur.', 'erreur');
+    }
+  });
+
+  // Tout cocher, ou tout décocher si tout est déjà coché
+  document.getElementById('tout-cocher').addEventListener('click', () => {
+    const cases = listeVideos.querySelectorAll('input[type=checkbox]');
+    const tousCoches = Array.from(cases).every((c) => c.checked);
+    cases.forEach((c) => { c.checked = !tousCoches; });
+  });
+
+  // Ne garder cochées que les vidéos numérotées de « De » à « à »
+  document.getElementById('cocher-plage').addEventListener('click', () => {
+    const de = parseInt(document.getElementById('de').value, 10);
+    const a = parseInt(document.getElementById('a').value, 10);
+    if (!de || !a) {
+      afficherSerie('Indiquez le numéro de début et de fin.', 'erreur');
+      return;
+    }
+    listeVideos.querySelectorAll('input[type=checkbox]').forEach((c) => {
+      const numero = Number(c.dataset.index) + 1;
+      c.checked = numero >= Math.min(de, a) && numero <= Math.max(de, a);
+    });
+  });
+
+  // Ajoute les vidéos cochées à la file d’attente
+  document.getElementById('lancer-serie').addEventListener('click', async () => {
+    const choisies = Array.from(listeVideos.querySelectorAll('input[type=checkbox]:checked'))
+      .map((c) => videosTrouvees[Number(c.dataset.index)]);
+    if (choisies.length === 0) {
+      afficherSerie('Cochez au moins une vidéo.', 'erreur');
+      return;
+    }
+    if (!champDossier.value) {
+      afficherSerie('Choisissez d’abord un dossier de destination (en haut de la page).', 'erreur');
+      return;
+    }
+    const modeChoisi = formulaire.querySelector('input[name="mode"]:checked');
+    try {
+      const reponse = await fetch('/api/telechargements-liste', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          liens: choisies.map((v) => ({ url: v.url, titre: v.titre })),
+          mode: modeChoisi.value,
+          qualite: document.getElementById('qualite').value,
+          dossier: champDossier.value
+        })
+      });
+      const resultat = await reponse.json();
+      afficherSerie(resultat.message, resultat.ok ? 'succes' : 'erreur');
+      if (resultat.ok) {
+        demarrerSuivi();
+      }
+    } catch (erreur) {
+      afficherSerie('Impossible de joindre le serveur.', 'erreur');
     }
   });
 
