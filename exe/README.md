@@ -36,6 +36,18 @@ Le code du programme est public et visible sur la page principale de ce dépôt.
 
 **Ne fermez pas** la fenêtre noire qui s’ouvre avec le programme pendant l’utilisation.
 
+## Avant la première utilisation : installer Deno (une seule fois)
+
+YouTube a besoin de **Deno**, un petit programme qui permet à yt-dlp de proposer toutes les qualités. Sans lui, certaines vidéos peuvent échouer ou afficher moins de choix.
+
+1. Appuyez sur la touche **Windows**, tapez `cmd`, puis appuyez sur **Entrée**. Une fenêtre noire s’ouvre.
+2. Copiez cette ligne, collez-la dans la fenêtre (clic droit), puis appuyez sur **Entrée** :
+   `winget install --id DenoLand.Deno -e`
+3. Attendez la fin de l’installation, puis fermez la fenêtre.
+4. Relancez **YT-DL-TR.exe**.
+
+Si la commande affiche « winget introuvable », Windows est trop ancien ou la fonction est désactivée. Dites-le-moi, je vous donnerai une autre méthode.
+
 ## Problème ?
 
 - **La page ne s’ouvre pas** : relancez YT-DL-TR.exe, puis ouvrez `http://127.0.0.1:5000` dans votre navigateur.
