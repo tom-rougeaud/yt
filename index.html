@@ -237,6 +237,19 @@
     text-align: center;
   }
 
+  /* Barre latérale : file d’attente */
+  #barre-cote { margin-top: 24px; padding: 0 16px 40px; }
+  #barre-cote details summary { cursor: pointer; font-weight: 600; }
+  .actions-file { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  /* Grand écran : la file reste visible à droite pendant que vous continuez */
+  @media (min-width: 1200px) {
+    main { margin-left: calc(50% - 600px); margin-right: 0; }
+    #barre-cote {
+      position: fixed; top: 24px; right: 16px; width: 320px;
+      max-height: calc(100vh - 48px); overflow-y: auto; margin: 0; padding: 0; z-index: 2;
+    }
+  }
+
   /* Petits écrans */
   @media (max-width: 480px) {
     .choix { grid-template-columns: 1fr; }
@@ -310,6 +323,7 @@
         <option value="480">480p</option>
         <option value="360">360p (fichier léger)</option>
       </select>
+      <p id="alerte-qualite" class="avertissement" hidden><strong>Attention : la meilleure qualité donne des fichiers très lourds.</strong> Une vidéo de 11 minutes peut peser plus de 500 Mo, contre environ 50 à 75 Mo en 1080p. Gardez 1080p si vous voulez des fichiers plus légers.</p>
     </div>
 
     <!-- Lien -->
@@ -355,13 +369,6 @@
 
   <div id="etat" role="status" aria-live="polite"></div>
 
-  <!-- File d’attente : une barre de progression par téléchargement -->
-  <section id="file-attente" class="file" hidden aria-labelledby="titre-file">
-    <h2 id="titre-file">File d’attente</h2>
-    <p id="pause-file" role="status" hidden></p>
-    <div id="liste-file"></div>
-    <button type="button" id="vider-termines" class="secondaire">Vider les terminés</button>
-  </section>
 
   <!-- Téléchargements en série : chaîne ou playlist -->
   <details class="serie">
@@ -406,6 +413,19 @@
     Logiciel non signé : l’avertissement Windows est normal, son code est public. Outil destiné à un usage personnel. Ne téléchargez que des contenus libres de droits ou dont l’auteur autorise la copie. Utilise yt-dlp (The Unlicense).
   </footer>
 </main>
+
+<!-- Barre latérale : file d’attente, à droite de la page sur grand écran -->
+<aside id="barre-cote" aria-label="File d’attente des téléchargements">
+  <details id="file-attente" class="file" hidden open>
+    <summary>File d’attente <span id="compte-file"></span></summary>
+    <p id="pause-file" role="status" hidden></p>
+    <div class="actions-file">
+      <button type="button" id="annuler-tout" class="secondaire">Tout annuler</button>
+      <button type="button" id="vider-termines" class="secondaire">Vider les terminés</button>
+    </div>
+    <div id="liste-file"></div>
+  </details>
+</aside>
 
 <!-- Fenêtre de navigation dans les dossiers -->
 <div class="voile" id="voile" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre">
@@ -604,7 +624,11 @@
   const blocQualite = document.getElementById('bloc-qualite');
   function majQualite() {
     blocQualite.hidden = document.getElementById('mode-audio').checked;
+    // Le poids ne concerne que la vidéo : on avertit si la qualité choisie est la plus lourde
+    const choix = document.getElementById('qualite').value;
+    document.getElementById('alerte-qualite').hidden = document.getElementById('mode-audio').checked || choix !== 'max';
   }
+  document.getElementById('qualite').addEventListener('change', majQualite);
   document.querySelectorAll('input[name="mode"]').forEach((radio) => radio.addEventListener('change', majQualite));
   majQualite();
 
@@ -703,6 +727,8 @@
   // Dessine la liste (les titres et messages viennent du serveur : écrits avec textContent)
   function afficherFile(taches) {
     sectionFile.hidden = taches.length === 0;
+    const actifs = taches.filter((t) => t.statut === 'en attente' || t.statut === 'en cours').length;
+    document.getElementById('compte-file').textContent = actifs ? '(' + actifs + ' en cours)' : '';
     listeFile.textContent = '';
     taches.slice().reverse().forEach((tache) => {
       const carte = document.createElement('div');
@@ -770,6 +796,12 @@
       minuteurFile = setTimeout(rafraichirFile, 2000);
     }
   }
+  // Annule tous les téléchargements en attente et celui en cours
+  document.getElementById('annuler-tout').addEventListener('click', async () => {
+    await fetch('/api/annuler-tout', { method: 'POST' });
+    rafraichirFile();
+  });
+
   // Retire les téléchargements terminés, annulés ou en erreur de la liste
   document.getElementById('vider-termines').addEventListener('click', async () => {
     await fetch('/api/vider-termines', { method: 'POST' });

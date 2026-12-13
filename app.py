@@ -50,7 +50,7 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
-APPLI_VERSION = "1.8.1"
+APPLI_VERSION = "1.9.0"
 
 # Audio : débit fixe du MP3 (192 kbit/s, bon compromis qualité / poids)
 DEBIT_AUDIO_KBPS = 192
@@ -553,6 +553,18 @@ def annuler_telechargement():
         else:
             ANNULES.add(identifiant)
     return jsonify(ok=True, message="Annulation demandée.")
+
+
+@app.route("/api/annuler-tout", methods=["POST"])
+def annuler_tout():
+    # Annule tous les téléchargements : ceux qui attendent sont retirés, celui en cours est interrompu
+    with TACHES_VERROU:
+        for identifiant, tache in TACHES.items():
+            if tache["statut"] == "en attente":
+                tache.update(statut="annule", etape="Annulé", message="Téléchargement annulé.")
+            elif tache["statut"] == "en cours":
+                ANNULES.add(identifiant)
+    return jsonify(ok=True, message="Tous les téléchargements sont annulés.")
 
 
 @app.route("/api/vider-termines", methods=["POST"])
