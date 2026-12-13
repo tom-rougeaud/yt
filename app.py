@@ -52,7 +52,7 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
-APPLI_VERSION = "1.12.3"
+APPLI_VERSION = "1.12.4"
 
 # Audio : débit fixe du MP3 (192 kbit/s, bon compromis qualité / poids)
 DEBIT_AUDIO_KBPS = 192
@@ -310,6 +310,8 @@ def executer_telechargement(p, rappel=None, annule=None):
         "cachedir": False,
         # Titres et textes en français quand YouTube propose une version française
         "http_headers": {"Accept-Language": "fr-FR,fr;q=0.9"},
+        # Fusion vidéo + son : index MP4 placé au début du fichier, pour que le curseur marche dès le départ
+        "postprocessor_args": {"merger": ["-movflags", "+faststart"]},
         # Une seule pause, celle de la file (aléatoire, entre deux vidéos) : pas de pause supplémentaire
         # La hauteur (360p, 1080p…) est ajoutée au nom vidéo, pour garder chaque qualité
         "outtmpl": os.path.join(dossier_travail.replace("%", "%%"),
