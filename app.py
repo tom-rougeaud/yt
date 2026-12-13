@@ -50,7 +50,7 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
-APPLI_VERSION = "1.8.0"
+APPLI_VERSION = "1.8.1"
 
 # Audio : débit fixe du MP3 (192 kbit/s, bon compromis qualité / poids)
 DEBIT_AUDIO_KBPS = 192
@@ -306,10 +306,7 @@ def executer_telechargement(p, rappel=None, annule=None):
     options = {
         # Pas de cache yt-dlp : rien n’est conservé sur le PC après le téléchargement
         "cachedir": False,
-        # Pauses aléatoires entre les requêtes faites à YouTube (moins prévisible, plus discret)
-        "sleep_interval_requests": 1,
-        "sleep_interval": 3,
-        "max_sleep_interval": 10,
+        # Une seule pause, celle de la file (aléatoire, entre deux vidéos) : pas de pause supplémentaire
         # La hauteur (360p, 1080p…) est ajoutée au nom vidéo, pour garder chaque qualité
         "outtmpl": os.path.join(dossier_travail.replace("%", "%%"),
                                 ("%(title)s [%(height)sp].%(ext)s" if mode == "video" else "%(title)s.%(ext)s")),
@@ -522,7 +519,7 @@ def ajouter_liste():
             "lien": entree.get("url", ""),
             "mode": donnees.get("mode", "video"),
             "dossier": donnees.get("dossier", ""),
-            "qualite": donnees.get("qualite", "max"),
+            "qualite": donnees.get("qualite", "1080"),
             "decoupe": "",
         })
         if erreur:
@@ -581,7 +578,6 @@ def lister_videos():
         "extract_flat": "in_playlist",
         "playlistend": 200,
         "cachedir": False,
-        "sleep_interval_requests": 1,
     }
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
