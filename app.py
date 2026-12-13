@@ -25,6 +25,7 @@ import glob
 import re
 import os
 import queue
+import random
 import shutil
 import string
 import subprocess
@@ -49,7 +50,7 @@ else:
     CHEMIN_FFMPEG = shutil.which("ffmpeg")
 
 app = Flask(__name__)
-APPLI_VERSION = "1.7.0"
+APPLI_VERSION = "1.8.0"
 
 # Audio : débit fixe du MP3 (192 kbit/s, bon compromis qualité / poids)
 DEBIT_AUDIO_KBPS = 192
@@ -262,7 +263,12 @@ def valider_demande(donnees):
             "qualite": qualite, "troncons": troncons}, None
 
 
-def executer_telechargement(p, rappel=None):
+class TelechargementAnnule(Exception):
+    # Levée quand l’utilisateur annule un téléchargement en cours
+    pass
+
+
+def executer_telechargement(p, rappel=None, annule=None):
     # Télécharge (et découpe si demandé). « rappel(etape, pourcentage) » informe de l’avancement.
     # Renvoie le message de fin, ou lève une exception en cas d’erreur.
     def dire(etape, pourcentage):
@@ -277,6 +283,8 @@ def executer_telechargement(p, rappel=None):
 
     # Pendant le téléchargement, yt-dlp signale les octets reçus : on les traduit en pourcentage
     def crochet_progression(d):
+        if annule and annule():
+            raise TelechargementAnnule("Annulé par l’utilisateur")
         if d.get("status") == "downloading":
             total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
             recu = d.get("downloaded_bytes") or 0
@@ -298,6 +306,10 @@ def executer_telechargement(p, rappel=None):
     options = {
         # Pas de cache yt-dlp : rien n’est conservé sur le PC après le téléchargement
         "cachedir": False,
+        # Pauses aléatoires entre les requêtes faites à YouTube (moins prévisible, plus discret)
+        "sleep_interval_requests": 1,
+        "sleep_interval": 3,
+        "max_sleep_interval": 10,
         # La hauteur (360p, 1080p…) est ajoutée au nom vidéo, pour garder chaque qualité
         "outtmpl": os.path.join(dossier_travail.replace("%", "%%"),
                                 ("%(title)s [%(height)sp].%(ext)s" if mode == "video" else "%(title)s.%(ext)s")),
@@ -332,6 +344,8 @@ def executer_telechargement(p, rappel=None):
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
             ydl.download([lien])
+        if annule and annule():
+            raise TelechargementAnnule("Annulé par l’utilisateur")
         if not decoupe:
             return f"Terminé ! Fichier enregistré dans {dossier}"
 
@@ -357,6 +371,14 @@ def executer_telechargement(p, rappel=None):
                 if trop_lourds:
                     raise RuntimeError(f"{len(trop_lourds)} tronçon(s) dépassent 100 Mo ; choisissez 30 min")
         return f"Terminé ! {nombre} tronçon(s) enregistré(s) dans {destination}"
+    except BaseException:
+        # Annulation ou erreur : on supprime les fichiers incomplets (.part) laissés par yt-dlp
+        for partiel in glob.glob(os.path.join(dossier_travail, "*.part")):
+            try:
+                os.remove(partiel)
+            except OSError:
+                pass
+        raise
     finally:
         # Le fichier complet temporaire est supprimé dans tous les cas
         if decoupe:
@@ -381,7 +403,11 @@ def telecharger():
 # -----------------------------------------------------------------------------
 
 # Pause (en secondes) entre deux téléchargements, pour ne pas être bloqué par le site
-PAUSE_ENTRE_TELECHARGEMENTS = 10
+PAUSE_MIN = 3          # secondes minimum entre deux téléchargements
+PAUSE_MAX = 10         # secondes maximum entre deux téléchargements
+PAUSE_BLOCAGE = 15 * 60  # si YouTube bloque : on attend 15 minutes
+PAUSE_JUSQUA = [None]  # date (secondes) jusqu’à laquelle la file est en pause après un blocage
+ANNULES = set()        # identifiants à annuler pendant leur téléchargement
 TACHES = {}  # identifiant -> état d’un téléchargement (statut, pourcentage, étape, message)
 TACHES_VERROU = threading.Lock()
 FILE_ATTENTE = queue.Queue()
@@ -414,6 +440,8 @@ def creer_tache(params, titre=""):
 def executer_tache(identifiant):
     with TACHES_VERROU:
         tache = TACHES[identifiant]
+        if tache["statut"] != "en attente":
+            return  # annulé avant de commencer
         tache["statut"] = "en cours"
 
     def rappel(etape, pourcentage):
@@ -422,12 +450,25 @@ def executer_tache(identifiant):
             tache["pourcent"] = round(pourcentage, 1)
 
     try:
-        message = executer_telechargement(tache["params"], rappel)
+        message = executer_telechargement(tache["params"], rappel, lambda: identifiant in ANNULES)
         with TACHES_VERROU:
             tache.update(statut="termine", pourcent=100.0, etape="Terminé", message=message)
-    except Exception as erreur:
+    except TelechargementAnnule:
         with TACHES_VERROU:
-            tache.update(statut="erreur", etape="Erreur", message=f"Échec : {erreur}")
+            tache.update(statut="annule", etape="Annulé", message="Téléchargement annulé.")
+    except Exception as erreur:
+        texte = str(erreur)
+        with TACHES_VERROU:
+            tache.update(statut="erreur", etape="Erreur", message=f"Échec : {texte}")
+        # YouTube bloque (trop de requêtes ou demande de confirmer qu’on n’est pas un robot) :
+        # on met la file en pause longue au lieu de continuer à solliciter le site
+        if any(signe in texte for signe in ("429", "Too Many Requests", "confirm you", "not a bot")):
+            PAUSE_JUSQUA[0] = time.time() + PAUSE_BLOCAGE
+            with TACHES_VERROU:
+                tache["message"] += " YouTube a bloqué les requêtes : la file est en pause 15 minutes."
+    finally:
+        with TACHES_VERROU:
+            ANNULES.discard(identifiant)
 
 
 def boucle_file():
@@ -438,7 +479,11 @@ def boucle_file():
             executer_tache(identifiant)
         finally:
             FILE_ATTENTE.task_done()
-        time.sleep(PAUSE_ENTRE_TELECHARGEMENTS)
+        # Pause après blocage, sinon pause aléatoire entre deux téléchargements
+        if PAUSE_JUSQUA[0] and PAUSE_JUSQUA[0] > time.time():
+            time.sleep(PAUSE_JUSQUA[0] - time.time())
+            PAUSE_JUSQUA[0] = None
+        time.sleep(random.uniform(PAUSE_MIN, PAUSE_MAX))
 
 
 def demarrer_file():
@@ -494,7 +539,33 @@ def etat_telechargements():
     # Renvoie l’état de chaque téléchargement (sans les paramètres internes)
     with TACHES_VERROU:
         taches = [{cle: valeur for cle, valeur in t.items() if cle != "params"} for t in TACHES.values()]
-    return jsonify(ok=True, taches=taches)
+    pause = PAUSE_JUSQUA[0] if PAUSE_JUSQUA[0] and PAUSE_JUSQUA[0] > time.time() else None
+    return jsonify(ok=True, taches=taches, pause_jusqua=pause)
+
+
+@app.route("/api/annuler", methods=["POST"])
+def annuler_telechargement():
+    # Annule un téléchargement : supprimé s’il attend, interrompu s’il est en cours
+    identifiant = str((request.get_json(silent=True) or {}).get("id", ""))
+    with TACHES_VERROU:
+        tache = TACHES.get(identifiant)
+        if not tache or tache["statut"] not in ("en attente", "en cours"):
+            return jsonify(ok=False, message="Ce téléchargement ne peut plus être annulé."), 404
+        if tache["statut"] == "en attente":
+            tache.update(statut="annule", etape="Annulé", message="Téléchargement annulé.")
+        else:
+            ANNULES.add(identifiant)
+    return jsonify(ok=True, message="Annulation demandée.")
+
+
+@app.route("/api/vider-termines", methods=["POST"])
+def vider_termines():
+    # Retire de la liste les téléchargements terminés, annulés ou en erreur
+    with TACHES_VERROU:
+        for identifiant in list(TACHES.keys()):
+            if TACHES[identifiant]["statut"] in ("termine", "erreur", "annule"):
+                del TACHES[identifiant]
+    return jsonify(ok=True)
 
 
 @app.route("/api/lister", methods=["POST"])
@@ -510,6 +581,7 @@ def lister_videos():
         "extract_flat": "in_playlist",
         "playlistend": 200,
         "cachedir": False,
+        "sleep_interval_requests": 1,
     }
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
@@ -533,8 +605,11 @@ def lister_videos():
             videos.append({"titre": (entree.get("title") or url)[:200], "url": url})
     if not videos:
         return jsonify(ok=False, message="Aucune vidéo trouvée à ce lien."), 404
-    return jsonify(ok=True, titre=info.get("title", ""), videos=videos,
-                   message=f"{len(videos)} vidéo(s) trouvée(s).")
+    message = f"{len(videos)} vidéo(s) trouvée(s)."
+    total = info.get("playlist_count") or 0
+    if total > 200 or len(videos) >= 200:
+        message += " Limite atteinte : seules les 200 premières vidéos sont affichées."
+    return jsonify(ok=True, titre=info.get("title", ""), videos=videos, message=message)
 
 
 

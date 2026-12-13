@@ -31,10 +31,13 @@ En mode **Vidéo**, choisissez la résolution : **meilleure disponible** (par d�
 ## Suivi et téléchargements en série
 
 - **Barre de progression** : chaque téléchargement apparaît dans la **File d’attente**, avec son avancement et son étape (téléchargement, conversion, découpage).
-- **Un téléchargement à la fois** : les vidéos sont traitées l’une après l’autre, avec une **pause de 10 secondes** entre deux. Cela limite les blocages de la part du site.
-- **Téléchargements en série** : collez le lien de la **chaîne** (page « Vidéos ») ou d’une **playlist**, cliquez sur **Lister**, cochez les vidéos voulues, puis **Ajouter la sélection à la file**.
+- **Un téléchargement à la fois** : les vidéos sont traitées l’une après l’autre, avec une **pause aléatoire de 3 à 10 secondes** entre deux. Une pause variable ressemble moins à un robot qu’un rythme régulier.
+- **Annuler** : chaque téléchargement de la file a un bouton **Annuler**. Une vidéo en cours est interrompue et son fichier incomplet supprimé. **Vider les terminés** retire de la liste les téléchargements finis, annulés ou en erreur.
+- **Blocage de YouTube** : si YouTube refuse les requêtes (erreur « 429 » ou demande de confirmer qu’on n’est pas un robot), la file se met en **pause de 15 minutes**. La page indique l’heure de reprise. Ne relancez pas l’appli en boucle pendant cette pause.
+- **Téléchargements en série** : collez le lien de la **chaîne** (page « Vidéos ») ou d’une **playlist**, cliquez sur **Lister**, cochez les vidéos voulues, puis **Ajouter la sélection à la file**. Choisissez le dossier de destination avant de lister. La liste est limitée à **200 vidéos** : au-delà, l’appli le signale.
+- **Fermer l’appli pendant un téléchargement** l’interrompt : relancez-la et réessayez la vidéo.
 
-> ⚠️ **Attention.** Ne téléchargez que des vidéos dont vous êtes l’auteur, ou dont la licence autorise la copie. Le téléchargement en série peut être contraire aux conditions d’utilisation de YouTube.
+> ⚠️ **Attention.** Ne téléchargez que des vidéos dont vous êtes l’auteur, ou dont la licence autorise la copie. Le téléchargement en série peut être contraire aux conditions d’utilisation de YouTube. L’appli n’utilise ni compte Google ni cookies, et n’envoie aucune donnée à l’éditeur.
 
 ## Version portable (.exe), sans Python
 

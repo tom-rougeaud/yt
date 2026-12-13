@@ -358,7 +358,9 @@
   <!-- File d’attente : une barre de progression par téléchargement -->
   <section id="file-attente" class="file" hidden aria-labelledby="titre-file">
     <h2 id="titre-file">File d’attente</h2>
+    <p id="pause-file" role="status" hidden></p>
     <div id="liste-file"></div>
+    <button type="button" id="vider-termines" class="secondaire">Vider les terminés</button>
   </section>
 
   <!-- Téléchargements en série : chaîne ou playlist -->
@@ -693,6 +695,7 @@
   function libelleEtat(tache) {
     if (tache.statut === 'termine') return 'Terminé';
     if (tache.statut === 'erreur') return 'Erreur';
+    if (tache.statut === 'annule') return 'Annulé';
     if (tache.statut === 'en attente') return 'En attente';
     return tache.etape + ' · ' + Math.round(tache.pourcent) + ' %';
   }
@@ -713,6 +716,23 @@
       const etiquette = document.createElement('small');
       etiquette.textContent = libelleEtat(tache);
       carte.append(titre, barre, etiquette);
+      // Bouton Annuler seulement tant que le téléchargement n’est pas fini
+      if (tache.statut === 'en attente' || tache.statut === 'en cours') {
+        const annuler = document.createElement('button');
+        annuler.type = 'button';
+        annuler.className = 'secondaire';
+        annuler.textContent = 'Annuler';
+        annuler.addEventListener('click', async () => {
+          annuler.disabled = true;
+          await fetch('/api/annuler', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: tache.id })
+          });
+          rafraichirFile();
+        });
+        carte.appendChild(annuler);
+      }
       if (tache.message) {
         const message = document.createElement('small');
         message.className = 'resultat';
@@ -732,6 +752,16 @@
       const resultat = await reponse.json();
       const taches = resultat.taches || [];
       afficherFile(taches);
+      // Pause imposée par YouTube après un blocage : on affiche l’heure de reprise
+      const pausePara = document.getElementById('pause-file');
+      if (resultat.pause_jusqua) {
+        const reprise = new Date(resultat.pause_jusqua * 1000);
+        pausePara.textContent = 'YouTube a bloqué les requêtes. La file reprend vers ' +
+          reprise.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.';
+        pausePara.hidden = false;
+      } else {
+        pausePara.hidden = true;
+      }
       const enCours = taches.some((t) => t.statut === 'en attente' || t.statut === 'en cours');
       if (enCours) {
         minuteurFile = setTimeout(rafraichirFile, 700);
@@ -740,6 +770,12 @@
       minuteurFile = setTimeout(rafraichirFile, 2000);
     }
   }
+  // Retire les téléchargements terminés, annulés ou en erreur de la liste
+  document.getElementById('vider-termines').addEventListener('click', async () => {
+    await fetch('/api/vider-termines', { method: 'POST' });
+    rafraichirFile();
+  });
+
   function demarrerSuivi() {
     rafraichirFile();
   }
@@ -762,6 +798,10 @@
     const lien = document.getElementById('lien-serie').value.trim();
     if (!lien) {
       afficherSerie('Collez le lien de la chaîne ou de la playlist.', 'erreur');
+      return;
+    }
+    if (!champDossier.value) {
+      afficherSerie('Choisissez d’abord un dossier de destination (en haut de la page).', 'erreur');
       return;
     }
     afficherSerie('Recherche des vidéos…', 'attente');
@@ -791,6 +831,10 @@
         listeVideos.appendChild(ligne);
       });
       afficherSerie(resultat.message + ' Décochez celles que vous ne voulez pas.', 'succes');
+      // Avertit si la liste est tronquée à 200 vidéos
+      if (resultat.message.indexOf('Limite atteinte') !== -1) {
+        afficherSerie(resultat.message, 'attente');
+      }
     } catch (erreur) {
       afficherSerie('Impossible de joindre le serveur.', 'erreur');
     }
